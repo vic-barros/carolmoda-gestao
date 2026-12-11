@@ -11,12 +11,17 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 /**
  * Um dia de trabalho do caixa, do troco inicial até o fechamento.
  */
 @Entity
 @Table(name = "sessao_caixa")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class SessaoCaixa {
 
 	public enum Situacao {
@@ -46,9 +51,6 @@ public class SessaoCaixa {
 	@Column(name = "fechada_por")
 	private Long fechadaPor;
 
-	protected SessaoCaixa() {
-	}
-
 	public SessaoCaixa(BigDecimal trocoInicial, Long idUsuaria) {
 		this.situacao = Situacao.ABERTA;
 		this.trocoInicial = trocoInicial;
@@ -58,34 +60,6 @@ public class SessaoCaixa {
 
 	public boolean estaAberta() {
 		return situacao == Situacao.ABERTA;
-	}
-
-	public Long getId() {
-		return id;
-	}
-
-	public Situacao getSituacao() {
-		return situacao;
-	}
-
-	public BigDecimal getTrocoInicial() {
-		return trocoInicial;
-	}
-
-	public LocalDateTime getAbertaEm() {
-		return abertaEm;
-	}
-
-	public Long getAbertaPor() {
-		return abertaPor;
-	}
-
-	public LocalDateTime getFechadaEm() {
-		return fechadaEm;
-	}
-
-	public Long getFechadaPor() {
-		return fechadaPor;
 	}
 
 }

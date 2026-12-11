@@ -13,6 +13,7 @@ import br.com.carolmoda.caixa.internal.SessaoCaixa;
 import br.com.carolmoda.caixa.internal.SessaoCaixaRepository;
 import br.com.carolmoda.seguranca.UsuarioAtual;
 import br.com.carolmoda.shared.RegraDeNegocioException;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Abertura do caixa, sangrias e suprimentos (RF25, RF26). O fechamento por destino (RF28, RF29)
@@ -20,17 +21,12 @@ import br.com.carolmoda.shared.RegraDeNegocioException;
  */
 @Service
 @Transactional
+@RequiredArgsConstructor
 public class CaixaService {
 
 	private final SessaoCaixaRepository sessoes;
 	private final MovimentoCaixaRepository movimentos;
 	private final UsuarioAtual usuarioAtual;
-
-	CaixaService(SessaoCaixaRepository sessoes, MovimentoCaixaRepository movimentos, UsuarioAtual usuarioAtual) {
-		this.sessoes = sessoes;
-		this.movimentos = movimentos;
-		this.usuarioAtual = usuarioAtual;
-	}
 
 	@Transactional(readOnly = true)
 	public Optional<SessaoDeCaixaResumo> atual() {

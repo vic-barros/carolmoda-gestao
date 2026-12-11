@@ -13,12 +13,17 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
 import br.com.carolmoda.caixa.TipoDeMovimento;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 /**
  * Sangria ou suprimento de dinheiro na gaveta. Imutável: não há setters nem métodos de alteração.
  */
 @Entity
 @Table(name = "movimento_caixa")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class MovimentoCaixa {
 
 	@Id
@@ -44,9 +49,6 @@ public class MovimentoCaixa {
 	@Column(name = "registrado_por", nullable = false, updatable = false)
 	private Long registradoPor;
 
-	protected MovimentoCaixa() {
-	}
-
 	public MovimentoCaixa(Long sessaoId, TipoDeMovimento tipo, BigDecimal valor, String motivo, Long idUsuaria) {
 		this.sessaoId = sessaoId;
 		this.tipo = tipo;
@@ -59,34 +61,6 @@ public class MovimentoCaixa {
 	/** Efeito no dinheiro da gaveta: suprimento soma, sangria subtrai. */
 	public BigDecimal efeitoNaGaveta() {
 		return tipo == TipoDeMovimento.SUPRIMENTO ? valor : valor.negate();
-	}
-
-	public Long getId() {
-		return id;
-	}
-
-	public Long getSessaoId() {
-		return sessaoId;
-	}
-
-	public TipoDeMovimento getTipo() {
-		return tipo;
-	}
-
-	public BigDecimal getValor() {
-		return valor;
-	}
-
-	public String getMotivo() {
-		return motivo;
-	}
-
-	public LocalDateTime getRegistradoEm() {
-		return registradoEm;
-	}
-
-	public Long getRegistradoPor() {
-		return registradoPor;
 	}
 
 }

@@ -22,16 +22,14 @@ import org.springframework.web.bind.annotation.RestController;
 import br.com.carolmoda.caixa.CaixaService;
 import br.com.carolmoda.caixa.SessaoDeCaixaResumo;
 import br.com.carolmoda.caixa.TipoDeMovimento;
+import lombok.RequiredArgsConstructor;
 
 @RestController
 @RequestMapping("/api/caixa")
+@RequiredArgsConstructor
 class CaixaController {
 
 	private final CaixaService caixa;
-
-	CaixaController(CaixaService caixa) {
-		this.caixa = caixa;
-	}
 
 	record Abertura(
 			@NotNull(message = "Informe o troco inicial (pode ser zero).")
