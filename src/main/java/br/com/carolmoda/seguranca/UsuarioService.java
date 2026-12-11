@@ -10,6 +10,7 @@ import br.com.carolmoda.seguranca.internal.Usuario;
 import br.com.carolmoda.seguranca.internal.UsuarioRepository;
 import br.com.carolmoda.shared.RecursoNaoEncontradoException;
 import br.com.carolmoda.shared.RegraDeNegocioException;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Cadastro das usuárias (RF48). Todas têm acesso total, então qualquer usuária logada
@@ -17,17 +18,13 @@ import br.com.carolmoda.shared.RegraDeNegocioException;
  */
 @Service
 @Transactional
+@RequiredArgsConstructor
 public class UsuarioService {
 
 	public static final int TAMANHO_MINIMO_SENHA = 6;
 
 	private final UsuarioRepository usuarios;
 	private final PasswordEncoder codificador;
-
-	UsuarioService(UsuarioRepository usuarios, PasswordEncoder codificador) {
-		this.usuarios = usuarios;
-		this.codificador = codificador;
-	}
 
 	@Transactional(readOnly = true)
 	public List<UsuarioResumo> listar() {
