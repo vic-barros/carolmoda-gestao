@@ -1,0 +1,117 @@
+<p align="center">
+  <img src="docs/assets/logo.png" alt="Logo By Carol" width="160">
+</p>
+
+<h1 align="center">Sistema Carol Moda</h1>
+
+<p align="center">
+  Gestão de caixa, crediário, estoque e vendas para uma loja de moda de pequeno porte.
+</p>
+
+<p align="center">
+  <img alt="Java" src="https://img.shields.io/badge/Java-21%2B-5A4424">
+  <img alt="Spring Boot" src="https://img.shields.io/badge/Spring%20Boot-4-2E6A50">
+  <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-local-4A3F33">
+  <img alt="Status" src="https://img.shields.io/badge/status-fase%201%20em%20desenvolvimento-B8956A">
+</p>
+
+---
+
+## Sobre o projeto
+
+A loja vende roupa feminina e infantil, calçados, bolsas, mochilas e acessórios, e hoje controla o caixa e o crediário em papel. Este sistema substitui esse controle manual e, aos poucos, também o sistema atual da loja.
+
+O sistema roda **no próprio computador do balcão e funciona sem internet**. A internet só é usada para tarefas secundárias: cópia de segurança na nuvem, recibo por WhatsApp e, na fase 3, emissão da NFC-e.
+
+## Fases
+
+| Fase | Entrega | Situação |
+| --- | --- | --- |
+| **1. Caixa e crediário** | Lançamento de vendas, crediário em até 4x, painel de vencimentos, fechamento do caixa, dashboard de vendas | Em desenvolvimento |
+| **2. Produtos e estoque** | Busca global, venda com itens, importação do XML do sistema atual, código de barras e etiquetas | Planejada |
+| **3. Nota fiscal** | NFC-e por API fiscal e desligamento do sistema antigo | Planejada |
+
+## Funcionalidades da fase 1
+
+- **Dashboard:** vendas do dia, calendário para consultar qualquer dia, visão do mês, comparativos e evolução das vendas
+- **Vendas:** lançamento com valor e forma de pagamento (dinheiro, débito, crédito, Pix na maquineta, Pix no CNPJ, crediário), pagamento misto e troco
+- **Crediário:** contas em até 4x, recebimento em qualquer forma, devolução com crédito e cartão de troca
+- **Notificações:** parcelas vencidas, vencendo hoje e a vencer, com lembrete por WhatsApp
+- **Caixa:** abertura, sangria, suprimento e fechamento conferido por destino (gaveta, maquineta, conta bancária)
+- **Backup:** cópia diária automática no computador e na nuvem
+
+## Tecnologias
+
+| Camada | Tecnologia |
+| --- | --- |
+| Backend | Java 21+, Spring Boot 4 (Web, Data JPA, Validation, Security, Actuator) |
+| Banco de dados | PostgreSQL local, migrações com Flyway |
+| Frontend | React com Vite e TypeScript, servido pelo próprio Spring Boot |
+| Testes | JUnit 5 e Testcontainers |
+| Impressão | ESC/POS para impressora térmica |
+| Instalação | `jpackage` + WinSW (serviço do Windows) |
+
+## Estrutura de pacotes
+
+O código é organizado por assunto do negócio (package by feature):
+
+```text
+br.com.carolmoda
+├── seguranca/       usuárias e login
+├── vendas/          lançamento de vendas e pagamentos
+├── crediario/       clientes, contas, parcelas e recebimentos
+├── caixa/           abertura, sangria, suprimento e fechamento
+├── notificacoes/    painel de vencimentos e lembretes
+├── relatorios/      dashboard e relatórios
+├── importacao/      migração dos dados existentes
+├── infra/           backup, impressão, WhatsApp e tarefas pendentes
+└── shared/          utilitários comuns
+```
+
+## Como rodar localmente
+
+**Pré-requisitos:** JDK 21 ou superior, Maven e PostgreSQL.
+
+1. Crie o banco:
+
+   ```sql
+   CREATE DATABASE carolmoda;
+   ```
+
+2. Configure o acesso ao banco por variáveis de ambiente:
+
+   ```bash
+   export DB_URL=jdbc:postgresql://localhost:5432/carolmoda
+   export DB_USER=postgres
+   export DB_PASSWORD=sua_senha
+   ```
+
+3. Rode a aplicação:
+
+   ```bash
+   ./mvnw spring-boot:run
+   ```
+
+4. Acesse `http://localhost:8080`.
+
+As tabelas são criadas automaticamente pelo Flyway na primeira execução.
+
+## Regras importantes
+
+- Valores em dinheiro usam `BigDecimal` no Java e `NUMERIC(12,2)` no banco
+- Datas no fuso `America/Sao_Paulo`
+- Movimentos de estoque e de caixa nunca são editados ou apagados: correções viram lançamentos de ajuste
+- Senhas e credenciais nunca vão para o repositório
+
+## Documentação
+
+- Levantamento de requisitos
+- Arquitetura
+- Plano de fases
+- Protótipo de telas
+
+---
+
+<p align="center">
+  Desenvolvido por Victoria para a loja By Carol, Aracaju/SE
+</p>
