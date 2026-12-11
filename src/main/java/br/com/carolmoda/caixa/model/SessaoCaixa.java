@@ -52,6 +52,9 @@ public class SessaoCaixa {
 	@Column(name = "fechada_por")
 	private Long fechadaPor;
 
+	@Column(name = "observacao_fechamento", length = 500)
+	private String observacaoFechamento;
+
 	public SessaoCaixa(BigDecimal trocoInicial, Long idUsuaria) {
 		this.situacao = Situacao.ABERTA;
 		this.trocoInicial = trocoInicial;
@@ -61,6 +64,17 @@ public class SessaoCaixa {
 
 	public boolean estaAberta() {
 		return situacao == Situacao.ABERTA;
+	}
+
+	/** Fecha a sessão (RF29). A partir daqui nada mais entra nela (RF30, RN10). */
+	public void fechar(Long idUsuaria, String observacao) {
+		if (!estaAberta()) {
+			throw new IllegalStateException("Sessão de caixa já fechada: " + id);
+		}
+		this.situacao = Situacao.FECHADA;
+		this.fechadaEm = LocalDateTime.now();
+		this.fechadaPor = idUsuaria;
+		this.observacaoFechamento = observacao;
 	}
 
 }
