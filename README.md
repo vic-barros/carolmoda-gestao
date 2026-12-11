@@ -47,7 +47,7 @@ O sistema roda **no próprio computador do balcão e funciona sem internet**. A 
 | Backend | Java 21+, Spring Boot 4 (Web, Data JPA, Validation, Security, Actuator) |
 | Banco de dados | PostgreSQL local, migrações com Flyway |
 | Frontend | React com Vite e TypeScript, servido pelo próprio Spring Boot |
-| Testes | JUnit 5 e Testcontainers |
+| Testes | JUnit 5, banco de testes local e Spring Modulith |
 | Impressão | ESC/POS para impressora térmica |
 | Instalação | `jpackage` + WinSW (serviço do Windows) |
 
@@ -70,9 +70,9 @@ br.com.carolmoda
 
 ## Como rodar localmente
 
-**Pré-requisitos:** JDK 21, PostgreSQL e, para os testes de integração, Docker.
+**Pré-requisitos:** JDK 21 e PostgreSQL.
 
-1. **Crie o usuário e o banco** (uma vez só). Troque a senha dentro do script antes:
+1. **Crie o usuário e os bancos** `carolmoda` e `carolmoda_teste` (uma vez só). Troque a senha dentro do script antes:
 
    ```bash
    psql -U postgres -f docs/banco/criar-banco.sql
@@ -98,7 +98,7 @@ br.com.carolmoda
 
 As tabelas são criadas pelo Flyway na primeira execução, a partir de `src/main/resources/db/migration`.
 
-**Testes:** `./mvnw test`. O teste de modularidade roda sem Docker; o teste que sobe a aplicação inteira usa um PostgreSQL temporário pelo Testcontainers e precisa do Docker aberto.
+**Testes:** `./mvnw test` (no Windows, `mvnw.cmd test`). O teste que sobe a aplicação inteira usa o banco `carolmoda_teste`, no mesmo PostgreSQL local, com a senha do `.env`.
 
 ## Regras importantes
 
