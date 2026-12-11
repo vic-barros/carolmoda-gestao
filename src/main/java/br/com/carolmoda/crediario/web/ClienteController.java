@@ -20,16 +20,14 @@ import br.com.carolmoda.crediario.ClienteResumo;
 import br.com.carolmoda.crediario.ClienteService;
 import br.com.carolmoda.crediario.NovosDadosDaCliente;
 import br.com.carolmoda.shared.Pagina;
+import lombok.RequiredArgsConstructor;
 
 @RestController
 @RequestMapping("/api/clientes")
+@RequiredArgsConstructor
 class ClienteController {
 
 	private final ClienteService clientes;
-
-	ClienteController(ClienteService clientes) {
-		this.clientes = clientes;
-	}
 
 	record FormularioDaCliente(
 			@NotBlank(message = "Informe o nome.") @Size(max = 120, message = "Use no máximo 120 caracteres.") String nome,
