@@ -5,6 +5,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 import br.com.carolmoda.seguranca.UsuarioService;
@@ -13,8 +14,12 @@ import br.com.carolmoda.seguranca.UsuarioService;
  * Cria a primeira usuária quando o sistema ainda não tem nenhuma, a partir das variáveis
  * PRIMEIRA_USUARIA_NOME, PRIMEIRA_USUARIA_LOGIN e PRIMEIRA_USUARIA_SENHA. Depois disso as
  * variáveis podem ser apagadas: as demais usuárias são cadastradas pelo próprio sistema.
+ *
+ * <p>Não roda no perfil {@code test}: os testes criam as próprias usuárias e não podem
+ * depender das variáveis de ambiente da máquina.</p>
  */
 @Component
+@Profile("!test")
 class PrimeiraUsuaria implements ApplicationRunner {
 
 	private static final Logger log = LoggerFactory.getLogger(PrimeiraUsuaria.class);
