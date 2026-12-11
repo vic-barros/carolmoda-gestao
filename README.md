@@ -68,6 +68,19 @@ br.com.carolmoda
 └── shared/          utilitários comuns (módulo aberto a todos)
 ```
 
+Dentro de cada módulo, o código é separado por camada:
+
+```text
+crediario/
+├── controller/   endpoints REST (/api/clientes)
+├── service/      regras de negócio          ← outros módulos podem usar
+├── dto/          entrada e saída da API      ← outros módulos podem usar
+├── model/        entidades JPA
+└── repository/   acesso ao banco
+```
+
+O Spring Modulith garante que um módulo só use o `service` e o `dto` de outro (teste `ModularidadeTests`).
+
 ## Como rodar localmente
 
 **Pré-requisitos:** JDK 21 e PostgreSQL.

@@ -23,11 +23,23 @@ Fica para depois: estoque, produtos, código de barras, importação XML, NFC-e.
 Pacote base `br.com.carolmoda`, organizado **por módulo de negócio** (package by feature):
 `seguranca`, `vendas`, `crediario`, `caixa`, `notificacoes`, `relatorios`, `importacao`, `infra`, `shared`.
 
-- O pacote principal de cada módulo é a sua API pública (services, DTOs e eventos que outros módulos usam).
-- Subpacotes (`internal`, `web`, etc.) são internos e **não podem** ser usados por outro módulo.
-  O `ModularidadeTests` (Spring Modulith) quebra se isso acontecer.
-- `shared` é módulo aberto: tipos e utilitários comuns (erros da API, `Dinheiro`, etc.).
-- Controllers REST ficam em `<modulo>.web`, sob `/api/...`.
+Dentro de cada módulo, o código é separado por camada:
+
+| Subpacote | O que fica | Visível para outros módulos? |
+|---|---|---|
+| `controller` | controllers REST, sob `/api/...` | não |
+| `service` | regras de negócio e transações | **sim** (`@NamedInterface("service")`) |
+| `dto` | records de entrada e saída da API | **sim** (`@NamedInterface("dto")`) |
+| `model` | entidades JPA e enums do domínio | não |
+| `repository` | repositórios Spring Data | não |
+| `config` | configuração do módulo (ex.: Spring Security) | não |
+
+- Outro módulo só pode usar `service` e `dto`. O `ModularidadeTests` (Spring Modulith) quebra se
+  alguém importar `model`, `repository`, `controller` ou `config` de outro módulo.
+- Ao criar `service` ou `dto` num módulo novo, adicionar o `package-info.java` com `@NamedInterface`.
+- Records de requisição ficam em `dto`, não aninhados no controller.
+- `shared` é módulo aberto (todos usam): `shared.dto` (`Pagina`, `ErroApi`), `shared.exception`
+  (exceções de negócio e `TratadorDeErros`), `shared.util` (`Texto`).
 
 ## Regras de código
 
