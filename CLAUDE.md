@@ -36,8 +36,14 @@ Pacote base `br.com.carolmoda`, organizado **por módulo de negócio** (package 
 - **Movimentos de caixa e de crediário nunca são editados nem apagados**; correção é um novo lançamento.
 - **Migrações:** nunca alterar uma migração já aplicada; sempre criar a próxima `V{n}__descricao.sql`.
   Nomes de tabelas e colunas em português, `snake_case`, singular (`usuario`, `parcela`).
-- **Entidades:** construtor protegido sem argumentos para o JPA, construtores/métodos de domínio
-  que garantem as regras (não expor setters à toa). DTOs de entrada e saída como `record`.
+- **Lombok é o padrão do projeto** (configurado em `lombok.config`):
+  - Entidades: `@Getter` + `@NoArgsConstructor(access = AccessLevel.PROTECTED)`; o estado muda só por
+    construtores e métodos de domínio que garantem as regras. **Nunca** `@Data`, `@Setter`,
+    `@EqualsAndHashCode` ou `@ToString` em entidades (quebram o JPA ou expõem o estado).
+  - Beans do Spring (services, controllers, componentes): campos `private final` + `@RequiredArgsConstructor`.
+    Valores de configuração com `@Value` no próprio campo final (o `lombok.config` copia para o construtor).
+  - Log: `@Slf4j` (nada de `LoggerFactory.getLogger`).
+  - DTOs de entrada e saída continuam como `record` (já são imutáveis e enxutos, sem precisar de Lombok).
 - **Validação:** Bean Validation nos DTOs de entrada; regras de negócio lançam `RegraDeNegocioException`
   (vira HTTP 422) ou `RecursoNaoEncontradoException` (HTTP 404). Mensagens em português, para a usuária ler.
 - **Segurança:** perfil único (todas as usuárias são donas e têm acesso total). Login por sessão,

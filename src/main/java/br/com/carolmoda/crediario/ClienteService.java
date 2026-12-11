@@ -13,23 +13,20 @@ import br.com.carolmoda.shared.Pagina;
 import br.com.carolmoda.shared.RecursoNaoEncontradoException;
 import br.com.carolmoda.shared.RegraDeNegocioException;
 import br.com.carolmoda.shared.Texto;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Cadastro de clientes (RF45, RN19).
  */
 @Service
 @Transactional
+@RequiredArgsConstructor
 public class ClienteService {
 
 	public static final int TAMANHO_MAXIMO_PAGINA = 100;
 
 	private final ClienteRepository clientes;
 	private final UsuarioAtual usuarioAtual;
-
-	ClienteService(ClienteRepository clientes, UsuarioAtual usuarioAtual) {
-		this.clientes = clientes;
-		this.usuarioAtual = usuarioAtual;
-	}
 
 	@Transactional(readOnly = true)
 	public Pagina<ClienteResumo> buscar(String termo, boolean incluirInativas, int pagina, int tamanho) {

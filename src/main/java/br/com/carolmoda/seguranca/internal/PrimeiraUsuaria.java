@@ -1,7 +1,5 @@
 package br.com.carolmoda.seguranca.internal;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
@@ -9,6 +7,8 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 import br.com.carolmoda.seguranca.UsuarioService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Cria a primeira usuária quando o sistema ainda não tem nenhuma, a partir das variáveis
@@ -18,26 +18,22 @@ import br.com.carolmoda.seguranca.UsuarioService;
  * <p>Não roda no perfil {@code test}: os testes criam as próprias usuárias e não podem
  * depender das variáveis de ambiente da máquina.</p>
  */
+@Slf4j
 @Component
 @Profile("!test")
+@RequiredArgsConstructor
 class PrimeiraUsuaria implements ApplicationRunner {
 
-	private static final Logger log = LoggerFactory.getLogger(PrimeiraUsuaria.class);
-
 	private final UsuarioService usuarios;
-	private final String nome;
-	private final String login;
-	private final String senha;
 
-	PrimeiraUsuaria(UsuarioService usuarios,
-			@Value("${PRIMEIRA_USUARIA_NOME:}") String nome,
-			@Value("${PRIMEIRA_USUARIA_LOGIN:}") String login,
-			@Value("${PRIMEIRA_USUARIA_SENHA:}") String senha) {
-		this.usuarios = usuarios;
-		this.nome = nome;
-		this.login = login;
-		this.senha = senha;
-	}
+	@Value("${PRIMEIRA_USUARIA_NOME:}")
+	private final String nome;
+
+	@Value("${PRIMEIRA_USUARIA_LOGIN:}")
+	private final String login;
+
+	@Value("${PRIMEIRA_USUARIA_SENHA:}")
+	private final String senha;
 
 	@Override
 	public void run(ApplicationArguments args) {

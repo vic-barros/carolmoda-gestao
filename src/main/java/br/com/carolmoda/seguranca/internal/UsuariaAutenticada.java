@@ -7,10 +7,13 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
+import lombok.Getter;
+
 /**
  * Usuária logada, guardada na sessão pelo Spring Security. Traz o id e o nome para
  * os outros módulos registrarem quem fez cada operação sem consultar o banco.
  */
+@Getter
 public final class UsuariaAutenticada implements UserDetails {
 
 	/** Perfil único: todas as usuárias são donas da loja. */
@@ -28,14 +31,6 @@ public final class UsuariaAutenticada implements UserDetails {
 		this.login = usuario.getLogin();
 		this.senhaHash = usuario.getSenhaHash();
 		this.ativo = usuario.isAtivo();
-	}
-
-	public Long getId() {
-		return id;
-	}
-
-	public String getNome() {
-		return nome;
 	}
 
 	@Override

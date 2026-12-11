@@ -25,24 +25,19 @@ import org.springframework.web.bind.annotation.RestController;
 import br.com.carolmoda.seguranca.UsuariaLogada;
 import br.com.carolmoda.seguranca.UsuarioAtual;
 import br.com.carolmoda.shared.web.ErroApi;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Login e logout. O logout é feito pelo próprio Spring Security em POST /api/auth/logout.
  */
 @RestController
 @RequestMapping("/api/auth")
+@RequiredArgsConstructor
 class AutenticacaoController {
 
 	private final AuthenticationManager autenticador;
 	private final SecurityContextRepository repositorioDoContexto;
 	private final UsuarioAtual usuarioAtual;
-
-	AutenticacaoController(AuthenticationManager autenticador, SecurityContextRepository repositorioDoContexto,
-			UsuarioAtual usuarioAtual) {
-		this.autenticador = autenticador;
-		this.repositorioDoContexto = repositorioDoContexto;
-		this.usuarioAtual = usuarioAtual;
-	}
 
 	record LoginRequisicao(@NotBlank(message = "Informe o login.") String login,
 			@NotBlank(message = "Informe a senha.") String senha) {

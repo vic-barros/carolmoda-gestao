@@ -10,12 +10,17 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
 import br.com.carolmoda.shared.Texto;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 /**
  * Cliente da loja (RF45). CPF e telefone são guardados só com os dígitos.
  */
 @Entity
 @Table(name = "cliente")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Cliente {
 
 	@Id
@@ -55,9 +60,6 @@ public class Cliente {
 	@Column(name = "atualizado_por")
 	private Long atualizadoPor;
 
-	protected Cliente() {
-	}
-
 	public Cliente(DadosDaCliente dados, Long idUsuaria) {
 		aplicar(dados);
 		this.criadoEm = LocalDateTime.now();
@@ -95,50 +97,6 @@ public class Cliente {
 
 	/** Dados já normalizados (CPF e telefone só com dígitos, vazios como null). */
 	public record DadosDaCliente(String nome, String cpf, String telefone, String endereco, String observacoes) {
-	}
-
-	public Long getId() {
-		return id;
-	}
-
-	public String getNome() {
-		return nome;
-	}
-
-	public String getCpf() {
-		return cpf;
-	}
-
-	public String getTelefone() {
-		return telefone;
-	}
-
-	public String getEndereco() {
-		return endereco;
-	}
-
-	public String getObservacoes() {
-		return observacoes;
-	}
-
-	public boolean isAtivo() {
-		return ativo;
-	}
-
-	public LocalDateTime getCriadoEm() {
-		return criadoEm;
-	}
-
-	public Long getCriadoPor() {
-		return criadoPor;
-	}
-
-	public LocalDateTime getAtualizadoEm() {
-		return atualizadoEm;
-	}
-
-	public Long getAtualizadoPor() {
-		return atualizadoPor;
 	}
 
 }
