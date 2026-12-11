@@ -96,6 +96,8 @@ br.com.carolmoda
 
 4. Acesse `http://localhost:8080`.
 
+**Primeira usuária:** na primeira vez, o banco não tem nenhuma usuária. Defina `PRIMEIRA_USUARIA_NOME`, `PRIMEIRA_USUARIA_LOGIN` e `PRIMEIRA_USUARIA_SENHA` (no `.env` ou nas variáveis de ambiente) antes de subir a aplicação: ela é criada automaticamente e, depois disso, as variáveis podem ser apagadas. As demais usuárias são cadastradas pelo próprio sistema.
+
 As tabelas são criadas pelo Flyway na primeira execução, a partir de `src/main/resources/db/migration`.
 
 **Testes:** `./mvnw test` (no Windows, `mvnw.cmd test`). O teste que sobe a aplicação inteira usa o banco `carolmoda_teste`, no mesmo PostgreSQL local, com a senha do `.env`.
