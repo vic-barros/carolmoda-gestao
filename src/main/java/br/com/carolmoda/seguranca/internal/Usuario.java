@@ -10,12 +10,18 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
 /**
  * Usuária com acesso ao sistema. Todas são donas da loja e têm acesso total;
  * o login individual existe para registrar quem fez cada operação.
  */
 @Entity
 @Table(name = "usuario")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Usuario {
 
 	@Id
@@ -36,9 +42,6 @@ public class Usuario {
 
 	@Column(name = "criado_em", nullable = false, updatable = false)
 	private LocalDateTime criadoEm;
-
-	protected Usuario() {
-	}
 
 	public Usuario(String nome, String login, String senhaHash) {
 		this.nome = nome.strip();
@@ -62,30 +65,6 @@ public class Usuario {
 
 	public void ativar() {
 		this.ativo = true;
-	}
-
-	public Long getId() {
-		return id;
-	}
-
-	public String getNome() {
-		return nome;
-	}
-
-	public String getLogin() {
-		return login;
-	}
-
-	public String getSenhaHash() {
-		return senhaHash;
-	}
-
-	public boolean isAtivo() {
-		return ativo;
-	}
-
-	public LocalDateTime getCriadoEm() {
-		return criadoEm;
 	}
 
 }
