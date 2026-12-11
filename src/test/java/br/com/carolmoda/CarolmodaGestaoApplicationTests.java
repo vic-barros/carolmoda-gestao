@@ -1,4 +1,4 @@
-package br.com.carolmoda.carolmoda_gestao;
+package br.com.carolmoda;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;

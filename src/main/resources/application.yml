@@ -1,0 +1,45 @@
+spring:
+  application:
+    name: carolmoda-gestao
+
+  # Lê o arquivo .env da pasta do projeto, se existir (formato CHAVE=valor).
+  # Variáveis de ambiente do Windows têm prioridade sobre ele.
+  config:
+    import: optional:file:.env[.properties]
+
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:carolmoda}
+    username: ${DB_USER:carolmoda}
+    password: ${DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 5
+      minimum-idle: 1
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      # As tabelas são criadas pelo Flyway; o Hibernate só confere se as entidades batem.
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: America/Sao_Paulo
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+  jackson:
+    time-zone: America/Sao_Paulo
+
+server:
+  port: ${SERVER_PORT:8080}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: when-authorized

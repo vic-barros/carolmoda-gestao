@@ -65,36 +65,40 @@ br.com.carolmoda
 ├── relatorios/      dashboard e relatórios
 ├── importacao/      migração dos dados existentes
 ├── infra/           backup, impressão, WhatsApp e tarefas pendentes
-└── shared/          utilitários comuns
+└── shared/          utilitários comuns (módulo aberto a todos)
 ```
 
 ## Como rodar localmente
 
-**Pré-requisitos:** JDK 21 ou superior, Maven e PostgreSQL.
+**Pré-requisitos:** JDK 21, PostgreSQL e, para os testes de integração, Docker.
 
-1. Crie o banco:
-
-   ```sql
-   CREATE DATABASE carolmoda;
-   ```
-
-2. Configure o acesso ao banco por variáveis de ambiente:
+1. **Crie o usuário e o banco** (uma vez só). Troque a senha dentro do script antes:
 
    ```bash
-   export DB_URL=jdbc:postgresql://localhost:5432/carolmoda
-   export DB_USER=postgres
-   export DB_PASSWORD=sua_senha
+   psql -U postgres -f docs/banco/criar-banco.sql
    ```
 
-3. Rode a aplicação:
+2. **Crie o seu `.env`** a partir do modelo e coloque a mesma senha do passo 1:
+
+   ```bash
+   cp .env.example .env
+   ```
+
+   No Windows: `copy .env.example .env`. O `.env` fica só na sua máquina e não vai para o Git.
+
+3. **Rode a aplicação:**
 
    ```bash
    ./mvnw spring-boot:run
    ```
 
+   No Windows: `mvnw.cmd spring-boot:run`.
+
 4. Acesse `http://localhost:8080`.
 
-As tabelas são criadas automaticamente pelo Flyway na primeira execução.
+As tabelas são criadas pelo Flyway na primeira execução, a partir de `src/main/resources/db/migration`.
+
+**Testes:** `./mvnw test`. O teste de modularidade roda sem Docker; o teste que sobe a aplicação inteira usa um PostgreSQL temporário pelo Testcontainers e precisa do Docker aberto.
 
 ## Regras importantes
 

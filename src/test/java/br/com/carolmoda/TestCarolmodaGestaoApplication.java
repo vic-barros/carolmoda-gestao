@@ -1,4 +1,4 @@
-package br.com.carolmoda.carolmoda_gestao;
+package br.com.carolmoda;
 
 import org.springframework.boot.SpringApplication;
 
