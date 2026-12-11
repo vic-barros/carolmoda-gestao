@@ -6,17 +6,16 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import lombok.RequiredArgsConstructor;
+
 /**
  * Busca a usuária pelo login para o Spring Security conferir a senha.
  */
 @Service
+@RequiredArgsConstructor
 class CarregadorDeUsuarias implements UserDetailsService {
 
 	private final UsuarioRepository usuarios;
-
-	CarregadorDeUsuarias(UsuarioRepository usuarios) {
-		this.usuarios = usuarios;
-	}
 
 	@Override
 	@Transactional(readOnly = true)

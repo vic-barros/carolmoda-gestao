@@ -19,18 +19,15 @@ import org.springframework.web.bind.annotation.RestController;
 import br.com.carolmoda.seguranca.UsuarioAtual;
 import br.com.carolmoda.seguranca.UsuarioResumo;
 import br.com.carolmoda.seguranca.UsuarioService;
+import lombok.RequiredArgsConstructor;
 
 @RestController
 @RequestMapping("/api/usuarios")
+@RequiredArgsConstructor
 class UsuarioController {
 
 	private final UsuarioService usuarios;
 	private final UsuarioAtual usuarioAtual;
-
-	UsuarioController(UsuarioService usuarios, UsuarioAtual usuarioAtual) {
-		this.usuarios = usuarios;
-		this.usuarioAtual = usuarioAtual;
-	}
 
 	record NovaUsuaria(
 			@NotBlank(message = "Informe o nome.") @Size(max = 100, message = "Use no máximo 100 caracteres.") String nome,
