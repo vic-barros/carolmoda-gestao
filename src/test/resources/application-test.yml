@@ -1,0 +1,6 @@
+# Perfil usado pelos testes de integração.
+# Usa um banco separado no mesmo PostgreSQL local, para os testes nunca mexerem nos dados de desenvolvimento.
+# Usuário e senha vêm do mesmo .env da aplicação; o Flyway cria as tabelas na primeira execução.
+spring:
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_TEST_NAME:carolmoda_teste}

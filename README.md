@@ -47,7 +47,7 @@ O sistema roda **no próprio computador do balcão e funciona sem internet**. A 
 | Backend | Java 21+, Spring Boot 4 (Web, Data JPA, Validation, Security, Actuator) |
 | Banco de dados | PostgreSQL local, migrações com Flyway |
 | Frontend | React com Vite e TypeScript, servido pelo próprio Spring Boot |
-| Testes | JUnit 5 e Testcontainers |
+| Testes | JUnit 5, banco de testes local e Spring Modulith |
 | Impressão | ESC/POS para impressora térmica |
 | Instalação | `jpackage` + WinSW (serviço do Windows) |
 
@@ -65,36 +65,40 @@ br.com.carolmoda
 ├── relatorios/      dashboard e relatórios
 ├── importacao/      migração dos dados existentes
 ├── infra/           backup, impressão, WhatsApp e tarefas pendentes
-└── shared/          utilitários comuns
+└── shared/          utilitários comuns (módulo aberto a todos)
 ```
 
 ## Como rodar localmente
 
-**Pré-requisitos:** JDK 21 ou superior, Maven e PostgreSQL.
+**Pré-requisitos:** JDK 21 e PostgreSQL.
 
-1. Crie o banco:
-
-   ```sql
-   CREATE DATABASE carolmoda;
-   ```
-
-2. Configure o acesso ao banco por variáveis de ambiente:
+1. **Crie o usuário e os bancos** `carolmoda` e `carolmoda_teste` (uma vez só). Troque a senha dentro do script antes:
 
    ```bash
-   export DB_URL=jdbc:postgresql://localhost:5432/carolmoda
-   export DB_USER=postgres
-   export DB_PASSWORD=sua_senha
+   psql -U postgres -f docs/banco/criar-banco.sql
    ```
 
-3. Rode a aplicação:
+2. **Crie o seu `.env`** a partir do modelo e coloque a mesma senha do passo 1:
+
+   ```bash
+   cp .env.example .env
+   ```
+
+   No Windows: `copy .env.example .env`. O `.env` fica só na sua máquina e não vai para o Git.
+
+3. **Rode a aplicação:**
 
    ```bash
    ./mvnw spring-boot:run
    ```
 
+   No Windows: `mvnw.cmd spring-boot:run`.
+
 4. Acesse `http://localhost:8080`.
 
-As tabelas são criadas automaticamente pelo Flyway na primeira execução.
+As tabelas são criadas pelo Flyway na primeira execução, a partir de `src/main/resources/db/migration`.
+
+**Testes:** `./mvnw test` (no Windows, `mvnw.cmd test`). O teste que sobe a aplicação inteira usa o banco `carolmoda_teste`, no mesmo PostgreSQL local, com a senha do `.env`.
 
 ## Regras importantes
 
