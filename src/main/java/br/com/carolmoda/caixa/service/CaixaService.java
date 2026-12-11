@@ -1,26 +1,42 @@
 package br.com.carolmoda.caixa.service;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import br.com.carolmoda.caixa.dto.ConferenciaPorDestino;
+import br.com.carolmoda.caixa.dto.DestinoDoDinheiro;
+import br.com.carolmoda.caixa.dto.FechamentoDeCaixa;
+import br.com.carolmoda.caixa.dto.FormaDePagamento;
+import br.com.carolmoda.caixa.dto.LancamentoDoCaixa;
 import br.com.carolmoda.caixa.dto.MovimentoDeCaixaResumo;
 import br.com.carolmoda.caixa.dto.SessaoDeCaixaResumo;
+import br.com.carolmoda.caixa.dto.TipoDeLancamento;
+import br.com.carolmoda.caixa.dto.TotalPorForma;
+import br.com.carolmoda.caixa.model.ConferenciaCaixa;
 import br.com.carolmoda.caixa.model.MovimentoCaixa;
 import br.com.carolmoda.caixa.model.SessaoCaixa;
 import br.com.carolmoda.caixa.model.TipoDeMovimento;
+import br.com.carolmoda.caixa.repository.ConferenciaCaixaRepository;
 import br.com.carolmoda.caixa.repository.MovimentoCaixaRepository;
 import br.com.carolmoda.caixa.repository.SessaoCaixaRepository;
 import br.com.carolmoda.seguranca.service.UsuarioAtual;
+import br.com.carolmoda.shared.exception.RecursoNaoEncontradoException;
 import br.com.carolmoda.shared.exception.RegraDeNegocioException;
+import br.com.carolmoda.shared.util.Dinheiro;
+import br.com.carolmoda.shared.util.Texto;
 import lombok.RequiredArgsConstructor;
 
 /**
- * Abertura do caixa, sangrias e suprimentos (RF25, RF26). O fechamento por destino (RF28, RF29)
- * entra junto com o lançamento de vendas.
+ * Abertura do caixa, sangrias, suprimentos e fechamento por destino (RF25–RF29).
+ * <p>
+ * Os valores recebidos (vendas e, depois, crediário) chegam pelas {@link FonteDeLancamentos}.
  */
 @Service
 @Transactional
@@ -29,6 +45,8 @@ public class CaixaService {
 
 	private final SessaoCaixaRepository sessoes;
 	private final MovimentoCaixaRepository movimentos;
+	private final ConferenciaCaixaRepository conferencias;
+	private final List<FonteDeLancamentos> fontes;
 	private final UsuarioAtual usuarioAtual;
 
 	@Transactional(readOnly = true)
@@ -36,47 +54,152 @@ public class CaixaService {
 		return sessoes.findBySituacao(SessaoCaixa.Situacao.ABERTA).map(this::resumo);
 	}
 
+	@Transactional(readOnly = true)
+	public SessaoDeCaixaResumo obter(Long id) {
+		return sessoes.findById(id).map(this::resumo)
+				.orElseThrow(() -> new RecursoNaoEncontradoException("Caixa não encontrado."));
+	}
+
 	/**
 	 * Id da sessão aberta, para os outros módulos (vendas, crediário) vincularem seus lançamentos.
-	 * Sem caixa aberto, nenhuma venda ou recebimento pode ser registrado.
+	 * Sem caixa aberto, nenhuma venda ou recebimento pode ser registrado. A sessão fica travada até
+	 * o fim da transação de quem chamou, para o caixa não ser fechado no meio de uma venda.
 	 */
-	@Transactional(readOnly = true)
 	public Long exigirSessaoAberta() {
-		return sessaoAberta().getId();
+		return sessaoAbertaTravada().getId();
+	}
+
+	/** Indica se a sessão ainda está aberta (ex.: uma venda só pode ser cancelada no caixa em que entrou). */
+	@Transactional(readOnly = true)
+	public boolean estaAberta(Long sessaoId) {
+		return sessoes.findById(sessaoId).map(SessaoCaixa::estaAberta).orElse(false);
+	}
+
+	/** Dinheiro que deveria estar na gaveta agora, numa sessão aberta. */
+	@Transactional(readOnly = true)
+	public BigDecimal dinheiroEsperadoNaGaveta(Long sessaoId) {
+		SessaoCaixa sessao = sessoes.findById(sessaoId)
+				.orElseThrow(() -> new RecursoNaoEncontradoException("Caixa não encontrado."));
+		return apurar(sessao).esperadoPorDestino().get(DestinoDoDinheiro.GAVETA);
 	}
 
 	public SessaoDeCaixaResumo abrir(BigDecimal trocoInicial) {
 		if (sessoes.findBySituacao(SessaoCaixa.Situacao.ABERTA).isPresent()) {
 			throw new RegraDeNegocioException("O caixa já está aberto.");
 		}
-		SessaoCaixa sessao = sessoes.save(new SessaoCaixa(trocoInicial, usuarioAtual.obter().id()));
+		SessaoCaixa sessao = sessoes.save(new SessaoCaixa(Dinheiro.normalizar(trocoInicial), usuarioAtual.obter().id()));
 		return resumo(sessao);
 	}
 
 	public SessaoDeCaixaResumo registrar(TipoDeMovimento tipo, BigDecimal valor, String motivo) {
-		SessaoCaixa sessao = sessaoAberta();
-		movimentos.save(new MovimentoCaixa(sessao.getId(), tipo, valor, motivo, usuarioAtual.obter().id()));
+		SessaoCaixa sessao = sessaoAbertaTravada();
+		BigDecimal valorNormalizado = Dinheiro.normalizar(valor);
+		if (tipo == TipoDeMovimento.SANGRIA) {
+			BigDecimal naGaveta = apurar(sessao).esperadoPorDestino().get(DestinoDoDinheiro.GAVETA);
+			if (valorNormalizado.compareTo(naGaveta) > 0) {
+				throw new RegraDeNegocioException("A sangria (%s) é maior que o dinheiro esperado na gaveta (%s)."
+						.formatted(Dinheiro.formatar(valorNormalizado), Dinheiro.formatar(naGaveta)));
+			}
+		}
+		movimentos.save(new MovimentoCaixa(sessao.getId(), tipo, valorNormalizado, motivo, usuarioAtual.obter().id()));
 		return resumo(sessao);
 	}
 
-	private SessaoCaixa sessaoAberta() {
-		return sessoes.findBySituacao(SessaoCaixa.Situacao.ABERTA)
+	/**
+	 * Fecha o caixa comparando o esperado com o conferido em cada destino (RF29). Diferenças são aceitas
+	 * e ficam registradas, mas exigem uma explicação na observação.
+	 */
+	public SessaoDeCaixaResumo fechar(FechamentoDeCaixa conferido) {
+		SessaoCaixa sessao = sessaoAbertaTravada();
+		Map<DestinoDoDinheiro, BigDecimal> esperado = apurar(sessao).esperadoPorDestino();
+		Map<DestinoDoDinheiro, BigDecimal> informado = Map.of(
+				DestinoDoDinheiro.GAVETA, Dinheiro.normalizar(conferido.dinheiroNaGaveta()),
+				DestinoDoDinheiro.MAQUINETA, Dinheiro.normalizar(conferido.maquineta()),
+				DestinoDoDinheiro.CONTA_CNPJ, Dinheiro.normalizar(conferido.contaCnpj()));
+
+		List<ConferenciaCaixa> lista = new ArrayList<>();
+		for (DestinoDoDinheiro destino : DestinoDoDinheiro.values()) {
+			lista.add(new ConferenciaCaixa(sessao.getId(), destino, esperado.get(destino), informado.get(destino)));
+		}
+		String observacao = Texto.vazioComoNulo(conferido.observacao());
+		if (observacao == null && lista.stream().anyMatch(c -> !c.bate())) {
+			throw new RegraDeNegocioException(
+					"O conferido não bate com o esperado. Explique a diferença na observação para fechar o caixa.");
+		}
+
+		conferencias.saveAll(lista);
+		sessao.fechar(usuarioAtual.obter().id(), observacao);
+		return resumo(sessao);
+	}
+
+	private SessaoCaixa sessaoAbertaTravada() {
+		return sessoes.travarPorSituacao(SessaoCaixa.Situacao.ABERTA)
 				.orElseThrow(() -> new RegraDeNegocioException("O caixa está fechado. Abra o caixa para continuar."));
 	}
 
-	private SessaoDeCaixaResumo resumo(SessaoCaixa sessao) {
+	/** Tudo o que entrou e saiu numa sessão, já somado. */
+	private record Apuracao(List<MovimentoCaixa> movimentos, BigDecimal suprimentos, BigDecimal sangrias,
+			BigDecimal totalVendas, Map<FormaDePagamento, BigDecimal> porForma,
+			Map<DestinoDoDinheiro, BigDecimal> esperadoPorDestino) {
+	}
+
+	private Apuracao apurar(SessaoCaixa sessao) {
 		List<MovimentoCaixa> lista = movimentos.findBySessaoIdOrderByRegistradoEmAscIdAsc(sessao.getId());
 		BigDecimal suprimentos = somar(lista, TipoDeMovimento.SUPRIMENTO);
 		BigDecimal sangrias = somar(lista, TipoDeMovimento.SANGRIA);
-		BigDecimal esperado = sessao.getTrocoInicial().add(suprimentos).subtract(sangrias);
+
+		List<LancamentoDoCaixa> lancamentos = fontes.stream()
+				.flatMap(fonte -> fonte.lancamentosDaSessao(sessao.getId()).stream()).toList();
+		BigDecimal totalVendas = Dinheiro.somar(lancamentos.stream()
+				.filter(l -> l.tipo() == TipoDeLancamento.VENDA).map(LancamentoDoCaixa::valor).toList());
+
+		Map<FormaDePagamento, BigDecimal> porForma = new EnumMap<>(FormaDePagamento.class);
+		for (FormaDePagamento forma : FormaDePagamento.values()) {
+			porForma.put(forma, Dinheiro.ZERO);
+		}
+		lancamentos.forEach(l -> porForma.merge(l.forma(), l.valor(), BigDecimal::add));
+
+		Map<DestinoDoDinheiro, BigDecimal> porDestino = new EnumMap<>(DestinoDoDinheiro.class);
+		for (DestinoDoDinheiro destino : DestinoDoDinheiro.values()) {
+			porDestino.put(destino, Dinheiro.ZERO);
+		}
+		porForma.forEach((forma, valor) -> porDestino.merge(forma.destino(), valor, BigDecimal::add));
+		porDestino.merge(DestinoDoDinheiro.GAVETA, sessao.getTrocoInicial().add(suprimentos).subtract(sangrias),
+				BigDecimal::add);
+
+		return new Apuracao(lista, suprimentos, sangrias, totalVendas, porForma, porDestino);
+	}
+
+	private SessaoDeCaixaResumo resumo(SessaoCaixa sessao) {
+		Apuracao apuracao = apurar(sessao);
+		Map<DestinoDoDinheiro, ConferenciaCaixa> conferidos = new EnumMap<>(DestinoDoDinheiro.class);
+		if (!sessao.estaAberta()) {
+			conferencias.findBySessaoId(sessao.getId()).forEach(c -> conferidos.put(c.getDestino(), c));
+		}
+
+		List<TotalPorForma> totaisPorForma = apuracao.porForma().entrySet().stream()
+				.map(e -> new TotalPorForma(e.getKey(), e.getKey().destino(), e.getValue())).toList();
+		List<ConferenciaPorDestino> destinos = apuracao.esperadoPorDestino().entrySet().stream()
+				.map(e -> conferencia(e.getKey(), e.getValue(), conferidos.get(e.getKey()))).toList();
+
 		return new SessaoDeCaixaResumo(sessao.getId(), sessao.getSituacao().name(), sessao.getTrocoInicial(),
-				sessao.getAbertaEm(), sessao.getAbertaPor(), suprimentos, sangrias, esperado,
-				lista.stream().map(CaixaService::resumo).toList());
+				sessao.getAbertaEm(), sessao.getAbertaPor(), sessao.getFechadaEm(), sessao.getFechadaPor(),
+				apuracao.totalVendas(), apuracao.suprimentos(), apuracao.sangrias(),
+				apuracao.esperadoPorDestino().get(DestinoDoDinheiro.GAVETA), totaisPorForma, destinos,
+				sessao.getObservacaoFechamento(), apuracao.movimentos().stream().map(CaixaService::resumo).toList());
+	}
+
+	/** Depois do fechamento mostra o esperado gravado naquele momento, não um recalculado. */
+	private static ConferenciaPorDestino conferencia(DestinoDoDinheiro destino, BigDecimal esperadoAgora,
+			ConferenciaCaixa gravada) {
+		if (gravada == null) {
+			return new ConferenciaPorDestino(destino, esperadoAgora, null, null);
+		}
+		return new ConferenciaPorDestino(destino, gravada.getEsperado(), gravada.getConferido(), gravada.getDiferenca());
 	}
 
 	private static BigDecimal somar(List<MovimentoCaixa> lista, TipoDeMovimento tipo) {
-		return lista.stream().filter(m -> m.getTipo() == tipo).map(MovimentoCaixa::getValor)
-				.reduce(BigDecimal.ZERO.setScale(2), BigDecimal::add);
+		return Dinheiro.somar(lista.stream().filter(m -> m.getTipo() == tipo).map(MovimentoCaixa::getValor).toList());
 	}
 
 	private static MovimentoDeCaixaResumo resumo(MovimentoCaixa m) {
