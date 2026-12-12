@@ -1,5 +1,7 @@
 package br.com.carolmoda.crediario.service;
 
+import java.math.BigDecimal;
+
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -14,6 +16,7 @@ import br.com.carolmoda.seguranca.service.UsuarioAtual;
 import br.com.carolmoda.shared.dto.Pagina;
 import br.com.carolmoda.shared.exception.RecursoNaoEncontradoException;
 import br.com.carolmoda.shared.exception.RegraDeNegocioException;
+import br.com.carolmoda.shared.util.Dinheiro;
 import br.com.carolmoda.shared.util.Texto;
 import lombok.RequiredArgsConstructor;
 
@@ -28,6 +31,7 @@ public class ClienteService {
 	public static final int TAMANHO_MAXIMO_PAGINA = 100;
 
 	private final ClienteRepository clientes;
+	private final CrediarioService crediario;
 	private final UsuarioAtual usuarioAtual;
 
 	@Transactional(readOnly = true)
@@ -66,10 +70,16 @@ public class ClienteService {
 
 	/**
 	 * Inativa a cliente: ela some da busca padrão, mas o histórico fica guardado.
-	 * Quando o crediário existir, cliente com saldo devedor não poderá ser inativada (RN19).
+	 * Cliente com saldo devedor no crediário não pode ser inativada (RN19).
 	 */
 	public void inativar(Long id) {
-		buscarEntidade(id).inativar(usuarioAtual.obter().id());
+		Cliente cliente = buscarEntidade(id);
+		BigDecimal saldo = crediario.saldoDevedor(id);
+		if (saldo.signum() > 0) {
+			throw new RegraDeNegocioException("Esta cliente deve %s no crediário e não pode ser inativada."
+					.formatted(Dinheiro.formatar(saldo)));
+		}
+		cliente.inativar(usuarioAtual.obter().id());
 	}
 
 	public void reativar(Long id) {
@@ -91,9 +101,9 @@ public class ClienteService {
 				Texto.vazioComoNulo(dados.observacoes()));
 	}
 
-	private static ClienteResumo resumo(Cliente c) {
+	static ClienteResumo resumo(Cliente c) {
 		return new ClienteResumo(c.getId(), c.getNome(), c.getCpf(), c.getTelefone(), c.getEndereco(),
-				c.getObservacoes(), c.isAtivo(), c.getCriadoEm());
+				c.getObservacoes(), c.isAtivo(), c.getCriadoEm(), c.getFamiliaId());
 	}
 
 }

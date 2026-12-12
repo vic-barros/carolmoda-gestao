@@ -8,6 +8,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import br.com.carolmoda.caixa.service.CaixaService;
+import br.com.carolmoda.crediario.dto.ContaResumo;
+import br.com.carolmoda.crediario.service.CrediarioService;
 import br.com.carolmoda.seguranca.service.UsuarioAtual;
 import br.com.carolmoda.shared.exception.RecursoNaoEncontradoException;
 import br.com.carolmoda.shared.exception.RegraDeNegocioException;
@@ -23,7 +25,7 @@ import br.com.carolmoda.vendas.repository.VendaRepository;
 import lombok.RequiredArgsConstructor;
 
 /**
- * Lançamento e cancelamento de vendas sem itens (RF11–RF14, fase 1).
+ * Lançamento e cancelamento de vendas sem itens (RF11–RF14, fase 1), inclusive no crediário (RF18).
  */
 @Service
 @Transactional
@@ -32,16 +34,40 @@ public class VendaService {
 
 	private final VendaRepository vendas;
 	private final CaixaService caixa;
+	private final CrediarioService crediario;
 	private final UsuarioAtual usuarioAtual;
 
+	/**
+	 * Registra a venda. Se parte dela for no crediário, abre a conta com as parcelas na mesma transação:
+	 * ou as duas são gravadas, ou nenhuma. Todas as regras são conferidas antes de gravar.
+	 */
 	public VendaResumo registrar(NovaVenda nova) {
 		Long sessaoId = caixa.exigirSessaoAberta();
 		List<Pagamento> pagamentos = nova.pagamentos().stream()
 				.map(p -> new Pagamento(p.forma(), Dinheiro.normalizar(p.valor()), p.parcelasNoCartao()))
 				.toList();
+		if (nova.clienteId() != null) {
+			crediario.exigirClienteAtiva(nova.clienteId());
+		}
 		Venda venda = new Venda(sessaoId, Dinheiro.normalizar(nova.valorTotal()), Texto.vazioComoNulo(nova.descricao()),
-				pagamentos, Dinheiro.normalizar(nova.dinheiroRecebido()), usuarioAtual.obter().id());
-		return resumo(vendas.save(venda));
+				nova.clienteId(), pagamentos, Dinheiro.normalizar(nova.dinheiroRecebido()), usuarioAtual.obter().id());
+
+		BigDecimal aPrazo = venda.valorNoCrediario();
+		if (aPrazo.signum() > 0 && nova.crediario() == null) {
+			throw new RegraDeNegocioException("Informe em quantas parcelas fica a parte do crediário.");
+		}
+		if (aPrazo.signum() == 0 && nova.crediario() != null) {
+			throw new RegraDeNegocioException("Parcelas só valem quando parte da venda é paga no crediário.");
+		}
+		if (aPrazo.signum() > 0) {
+			crediario.conferirPrazos(aPrazo, nova.crediario());
+		}
+
+		vendas.save(venda);
+		ContaResumo conta = aPrazo.signum() > 0
+				? crediario.abrirConta(venda.getClienteId(), venda.getId(), aPrazo, nova.crediario())
+				: null;
+		return resumo(venda, conta);
 	}
 
 	@Transactional(readOnly = true)
@@ -49,12 +75,19 @@ public class VendaService {
 		return resumo(buscar(id));
 	}
 
+	private VendaResumo resumo(Venda venda) {
+		ContaResumo conta = venda.valorNoCrediario().signum() > 0
+				? crediario.contaDaVenda(venda.getId()).orElse(null)
+				: null;
+		return resumo(venda, conta);
+	}
+
 	@Transactional(readOnly = true)
 	public VendasDoDia doDia(LocalDate data) {
 		List<VendaResumo> lista = vendas
 				.findByRegistradaEmGreaterThanEqualAndRegistradaEmLessThanOrderByRegistradaEmDescIdDesc(
 						data.atStartOfDay(), data.plusDays(1).atStartOfDay())
-				.stream().map(VendaService::resumo).toList();
+				.stream().map(this::resumo).toList();
 		List<VendaResumo> concluidas = lista.stream().filter(v -> v.canceladaEm() == null).toList();
 		return new VendasDoDia(data, concluidas.size(),
 				Dinheiro.somar(concluidas.stream().map(VendaResumo::valorTotal).toList()), lista);
@@ -81,6 +114,9 @@ public class VendaService {
 					+ "Registre um suprimento antes de cancelar.").formatted(Dinheiro.formatar(aDevolver),
 							Dinheiro.formatar(naGaveta)));
 		}
+		if (venda.valorNoCrediario().signum() > 0) {
+			crediario.cancelarContaDaVenda(venda.getId());
+		}
 		venda.cancelar(usuarioAtual.obter().id(), motivo.strip());
 		return resumo(venda);
 	}
@@ -89,13 +125,13 @@ public class VendaService {
 		return vendas.findById(id).orElseThrow(() -> new RecursoNaoEncontradoException("Venda não encontrada."));
 	}
 
-	static VendaResumo resumo(Venda v) {
+	private static VendaResumo resumo(Venda v, ContaResumo conta) {
 		List<PagamentoResumo> pagamentos = v.getPagamentos().stream()
 				.map(p -> new PagamentoResumo(p.getForma(), p.getForma().destino(), p.getValor(), p.getParcelasCartao()))
 				.toList();
 		return new VendaResumo(v.getId(), v.getSessaoCaixaId(), v.getRegistradaEm(), v.getRegistradaPor(),
-				v.getValorTotal(), v.getDescricao(), pagamentos, v.getDinheiroRecebido(), v.getTroco(),
-				v.getSituacao().name(), v.getCanceladaEm(), v.getCanceladaPor(), v.getMotivoCancelamento());
+				v.getValorTotal(), v.getDescricao(), v.getClienteId(), pagamentos, v.getDinheiroRecebido(), v.getTroco(),
+				v.getSituacao().name(), v.getCanceladaEm(), v.getCanceladaPor(), v.getMotivoCancelamento(), conta);
 	}
 
 }
