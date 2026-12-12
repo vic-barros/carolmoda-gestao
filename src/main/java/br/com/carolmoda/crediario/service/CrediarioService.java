@@ -31,10 +31,12 @@ import br.com.carolmoda.crediario.dto.SituacaoDaParcela;
 import br.com.carolmoda.crediario.model.Abatimento;
 import br.com.carolmoda.crediario.model.Cliente;
 import br.com.carolmoda.crediario.model.ContaCrediario;
+import br.com.carolmoda.crediario.model.EstornoRecebimento;
 import br.com.carolmoda.crediario.model.Parcela;
 import br.com.carolmoda.crediario.model.RecebimentoCrediario;
 import br.com.carolmoda.crediario.repository.ClienteRepository;
 import br.com.carolmoda.crediario.repository.ContaCrediarioRepository;
+import br.com.carolmoda.crediario.repository.EstornoRecebimentoRepository;
 import br.com.carolmoda.crediario.repository.ParcelaRepository;
 import br.com.carolmoda.crediario.repository.RecebimentoCrediarioRepository;
 import br.com.carolmoda.seguranca.service.UsuarioAtual;
@@ -67,6 +69,7 @@ public class CrediarioService {
 	private final ContaCrediarioRepository contas;
 	private final ParcelaRepository parcelas;
 	private final RecebimentoCrediarioRepository recebimentos;
+	private final EstornoRecebimentoRepository estornos;
 	private final CaixaService caixa;
 	private final UsuarioAtual usuarioAtual;
 
@@ -153,8 +156,12 @@ public class CrediarioService {
 				.filter(p -> p.situacao() == SituacaoDaParcela.VENCIDA).map(ParcelaResumo::saldo).toList());
 
 		Map<Long, Parcela> porId = todas.stream().collect(Collectors.toMap(Parcela::getId, Function.identity()));
-		List<RecebimentoResumo> pagamentos = recebimentos.findByClienteIdOrderByRecebidoEmAscIdAsc(clienteId).stream()
-				.map(r -> resumo(r, porId, null)).toList();
+		List<RecebimentoCrediario> doCliente = recebimentos.findByClienteIdOrderByRecebidoEmAscIdAsc(clienteId);
+		Map<Long, EstornoRecebimento> estornados = doCliente.isEmpty() ? Map.of()
+				: estornos.findByRecebimentoIdIn(doCliente.stream().map(RecebimentoCrediario::getId).toList()).stream()
+						.collect(Collectors.toMap(EstornoRecebimento::getRecebimentoId, Function.identity()));
+		List<RecebimentoResumo> pagamentos = doCliente.stream()
+				.map(r -> resumo(r, porId, estornados.get(r.getId()), null)).toList();
 
 		return new ExtratoDaCliente(ClienteService.resumo(cliente), saldoDevedor, totalVencido, contasResumo, pagamentos);
 	}
@@ -202,7 +209,36 @@ public class CrediarioService {
 				novo.forma(), dinheiroRecebido, troco, Texto.vazioComoNulo(novo.observacao()), abatimentos,
 				usuarioAtual.obter().id()));
 		Map<Long, Parcela> porId = abertas.stream().collect(Collectors.toMap(Parcela::getId, Function.identity()));
-		return resumo(recebimento, porId, saldoDevedor.subtract(valor));
+		return resumo(recebimento, porId, null, saldoDevedor.subtract(valor));
+	}
+
+	/**
+	 * Estorna um recebimento lançado errado. O recebimento não é apagado: passa a não abater nada, e o valor
+	 * sai do caixa aberto agora, mesmo que o recebimento seja de um dia já fechado (RN10). Para corrigir,
+	 * estorne e lance o recebimento certo.
+	 */
+	public RecebimentoResumo estornar(Long recebimentoId, String motivo) {
+		RecebimentoCrediario recebimento = recebimentos.findById(recebimentoId)
+				.orElseThrow(() -> new RecursoNaoEncontradoException("Recebimento não encontrado."));
+		if (estornos.existsByRecebimentoId(recebimentoId)) {
+			throw new RegraDeNegocioException("Este recebimento já foi estornado.");
+		}
+		Long sessaoId = caixa.exigirSessaoAberta();
+		if (recebimento.getForma() == FormaDePagamento.DINHEIRO) {
+			BigDecimal naGaveta = caixa.dinheiroEsperadoNaGaveta(sessaoId);
+			if (recebimento.getValor().compareTo(naGaveta) > 0) {
+				throw new RegraDeNegocioException(("Não há dinheiro suficiente na gaveta para estornar %s "
+						+ "(esperado na gaveta: %s). Registre um suprimento antes.")
+						.formatted(Dinheiro.formatar(recebimento.getValor()), Dinheiro.formatar(naGaveta)));
+			}
+		}
+		EstornoRecebimento estorno = estornos.save(
+				new EstornoRecebimento(recebimentoId, sessaoId, motivo.strip(), usuarioAtual.obter().id()));
+
+		List<Parcela> todas = contas.findByClienteIdOrderByCriadaEmAscIdAsc(recebimento.getClienteId()).stream()
+				.flatMap(c -> c.getParcelas().stream()).toList();
+		Map<Long, Parcela> porId = todas.stream().collect(Collectors.toMap(Parcela::getId, Function.identity()));
+		return resumo(recebimento, porId, estorno, saldoDevedor(recebimento.getClienteId()));
 	}
 
 	/**
@@ -311,14 +347,16 @@ public class CrediarioService {
 	}
 
 	private static RecebimentoResumo resumo(RecebimentoCrediario r, Map<Long, Parcela> parcelasPorId,
-			BigDecimal saldoDevedor) {
+			EstornoRecebimento estorno, BigDecimal saldoDevedor) {
 		List<AbatimentoResumo> abatimentos = r.getAbatimentos().stream().map(a -> {
 			Parcela p = parcelasPorId.get(a.getParcelaId());
 			return new AbatimentoResumo(a.getParcelaId(), p.getConta().getId(), p.getNumero(), p.getVencimento(),
 					a.getValor());
 		}).toList();
 		return new RecebimentoResumo(r.getId(), r.getClienteId(), r.getRecebidoEm(), r.getRecebidoPor(), r.getValor(),
-				r.getForma(), r.getDinheiroRecebido(), r.getTroco(), r.getObservacao(), abatimentos, saldoDevedor);
+				r.getForma(), r.getDinheiroRecebido(), r.getTroco(), r.getObservacao(), abatimentos,
+				estorno == null ? null : estorno.getEstornadoEm(), estorno == null ? null : estorno.getEstornadoPor(),
+				estorno == null ? null : estorno.getMotivo(), saldoDevedor);
 	}
 
 }

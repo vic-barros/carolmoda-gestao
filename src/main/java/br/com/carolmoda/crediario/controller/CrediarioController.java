@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import br.com.carolmoda.crediario.dto.EstornoDeRecebimento;
 import br.com.carolmoda.crediario.dto.ExtratoDaCliente;
 import br.com.carolmoda.crediario.dto.NovoRecebimento;
 import br.com.carolmoda.crediario.dto.ParcelaEmAberto;
@@ -46,6 +47,12 @@ class CrediarioController {
 	@ResponseStatus(HttpStatus.CREATED)
 	RecebimentoResumo receber(@PathVariable Long id, @Valid @RequestBody NovoRecebimento recebimento) {
 		return crediario.receber(id, recebimento);
+	}
+
+	/** Estorna um recebimento lançado errado: o valor volta para as parcelas e sai do caixa aberto. */
+	@PostMapping("/recebimentos/{id}/estornar")
+	RecebimentoResumo estornar(@PathVariable Long id, @Valid @RequestBody EstornoDeRecebimento estorno) {
+		return crediario.estornar(id, estorno.motivo());
 	}
 
 	/**
