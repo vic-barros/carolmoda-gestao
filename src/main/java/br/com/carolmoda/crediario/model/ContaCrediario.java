@@ -37,7 +37,6 @@ import lombok.NoArgsConstructor;
 public class ContaCrediario {
 
 	public static final int MAXIMO_PARCELAS = 4;
-	public static final int INTERVALO_PADRAO_DIAS = 30;
 	public static final int INTERVALO_MAXIMO_DIAS = 90;
 
 	public enum Situacao {
@@ -63,8 +62,9 @@ public class ContaCrediario {
 	@Column(name = "primeiro_vencimento", nullable = false, updatable = false)
 	private LocalDate primeiroVencimento;
 
-	@Column(name = "intervalo_dias", nullable = false, updatable = false)
-	private int intervaloDias;
+	/** {@code null}: parcelas mensais, no mesmo dia dos meses seguintes (o padrão da loja). */
+	@Column(name = "intervalo_dias", updatable = false)
+	private Integer intervaloDias;
 
 	@Enumerated(EnumType.STRING)
 	@Column(nullable = false, length = 10)
@@ -88,14 +88,15 @@ public class ContaCrediario {
 
 	/**
 	 * Cria a conta e gera as parcelas: valores iguais, com os centavos que sobram na primeira (RN18),
-	 * e vencimentos a cada {@code intervaloDias} a partir do primeiro (RF38).
+	 * e vencimentos a partir do primeiro (RF38): no mesmo dia dos meses seguintes, ou a cada
+	 * {@code intervaloDias} quando ele é informado.
 	 */
 	public ContaCrediario(Long clienteId, Long vendaId, BigDecimal valorTotal, int numeroParcelas,
-			LocalDate primeiroVencimento, int intervaloDias, LocalDate hoje, Long idUsuaria) {
+			LocalDate primeiroVencimento, Integer intervaloDias, LocalDate hoje, Long idUsuaria) {
 		if (numeroParcelas < 1 || numeroParcelas > MAXIMO_PARCELAS) {
 			throw new RegraDeNegocioException("O crediário pode ser de 1 a %d parcelas.".formatted(MAXIMO_PARCELAS));
 		}
-		if (intervaloDias < 1 || intervaloDias > INTERVALO_MAXIMO_DIAS) {
+		if (intervaloDias != null && (intervaloDias < 1 || intervaloDias > INTERVALO_MAXIMO_DIAS)) {
 			throw new RegraDeNegocioException(
 					"O intervalo entre as parcelas precisa ser de 1 a %d dias.".formatted(INTERVALO_MAXIMO_DIAS));
 		}
@@ -113,8 +114,21 @@ public class ContaCrediario {
 		this.criadaPor = idUsuaria;
 		List<BigDecimal> valores = dividir(valorTotal, numeroParcelas);
 		for (int i = 0; i < numeroParcelas; i++) {
-			parcelas.add(new Parcela(this, i + 1, primeiroVencimento.plusDays((long) i * intervaloDias), valores.get(i)));
+			parcelas.add(new Parcela(this, i + 1, vencimento(primeiroVencimento, i, intervaloDias), valores.get(i)));
 		}
+	}
+
+	/**
+	 * Vencimento da parcela {@code i} (0 é a primeira). Mensal: mesmo dia do primeiro vencimento nos meses
+	 * seguintes; num mês sem esse dia, o último dia do mês (vencimento em 31/01 → 28/02 → 31/03).
+	 */
+	public static LocalDate vencimento(LocalDate primeiro, int i, Integer intervaloDias) {
+		return intervaloDias == null ? primeiro.plusMonths(i) : primeiro.plusDays((long) i * intervaloDias);
+	}
+
+	/** Primeiro vencimento quando a venda não informa: um mês depois de hoje, ou o intervalo em dias. */
+	public static LocalDate primeiroVencimentoPadrao(LocalDate hoje, Integer intervaloDias) {
+		return intervaloDias == null ? hoje.plusMonths(1) : hoje.plusDays(intervaloDias);
 	}
 
 	/**

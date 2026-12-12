@@ -10,8 +10,8 @@ import jakarta.validation.constraints.NotNull;
  * Como a parte a prazo de uma venda vai ser paga (RF18, RF38).
  *
  * @param parcelas           de 1 a 4
- * @param primeiroVencimento opcional; sem ele, vence {@code intervaloDias} depois de hoje
- * @param intervaloDias      opcional; padrão de 30 dias
+ * @param primeiroVencimento opcional; sem ele, vence um mês depois de hoje (mesmo dia do mês seguinte)
+ * @param intervaloDias      opcional; sem ele, as parcelas são mensais, no mesmo dia dos meses seguintes
  */
 public record PrazosDoCrediario(
 		@NotNull(message = "Informe em quantas parcelas.")

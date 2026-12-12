@@ -234,8 +234,9 @@ public class CrediarioService {
 
 	private ContaCrediario novaConta(Long clienteId, Long vendaId, BigDecimal valor, PrazosDoCrediario prazos) {
 		LocalDate hoje = LocalDate.now();
-		int intervalo = prazos.intervaloDias() != null ? prazos.intervaloDias() : ContaCrediario.INTERVALO_PADRAO_DIAS;
-		LocalDate primeiro = prazos.primeiroVencimento() != null ? prazos.primeiroVencimento() : hoje.plusDays(intervalo);
+		Integer intervalo = prazos.intervaloDias();
+		LocalDate primeiro = prazos.primeiroVencimento() != null ? prazos.primeiroVencimento()
+				: ContaCrediario.primeiroVencimentoPadrao(hoje, intervalo);
 		Long idUsuaria = clienteId == null ? null : usuarioAtual.obter().id();
 		return new ContaCrediario(clienteId, vendaId, valor, prazos.parcelas(), primeiro, intervalo, hoje, idUsuaria);
 	}
