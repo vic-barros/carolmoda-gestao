@@ -1,6 +1,7 @@
 package br.com.carolmoda.crediario;
 
 import java.time.LocalDate;
+import java.time.YearMonth;
 
 import jakarta.persistence.EntityManager;
 
@@ -84,13 +85,14 @@ class CrediarioTests extends TesteDeApi {
 				.andExpect(jsonPath("$.pagamentos[0].destino").doesNotExist())
 				.andExpect(jsonPath("$.crediario.situacao").value("ABERTA"))
 				.andExpect(jsonPath("$.crediario.saldo").value(100.00))
-				.andExpect(jsonPath("$.crediario.intervaloDias").value(30))
+				.andExpect(jsonPath("$.crediario.intervaloDias").doesNotExist())
 				.andExpect(jsonPath("$.crediario.parcelas.length()").value(3))
 				.andExpect(jsonPath("$.crediario.parcelas[0].valor").value(33.34))
 				.andExpect(jsonPath("$.crediario.parcelas[1].valor").value(33.33))
 				.andExpect(jsonPath("$.crediario.parcelas[2].valor").value(33.33))
-				.andExpect(jsonPath("$.crediario.parcelas[0].vencimento").value(hoje.plusDays(30).toString()))
-				.andExpect(jsonPath("$.crediario.parcelas[2].vencimento").value(hoje.plusDays(90).toString()))
+				.andExpect(jsonPath("$.crediario.parcelas[0].vencimento").value(hoje.plusMonths(1).toString()))
+				.andExpect(jsonPath("$.crediario.parcelas[1].vencimento").value(hoje.plusMonths(2).toString()))
+				.andExpect(jsonPath("$.crediario.parcelas[2].vencimento").value(hoje.plusMonths(3).toString()))
 				.andExpect(jsonPath("$.crediario.parcelas[0].situacao").value("A_VENCER"));
 	}
 
@@ -163,13 +165,23 @@ class CrediarioTests extends TesteDeApi {
 	}
 
 	@Test
+	void parcelasMensaisVencemNoMesmoDiaOuNoUltimoDiaDoMes() throws Exception {
+		LocalDate fimDeJaneiro = LocalDate.of(hoje.getYear() + 1, 1, 31);
+		mvc.perform(get("/api/crediario/simulacao?valor=300&parcelas=3&primeiroVencimento=" + fimDeJaneiro).session(sessao))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$[0].vencimento").value(fimDeJaneiro.toString()))
+				.andExpect(jsonPath("$[1].vencimento").value(YearMonth.of(hoje.getYear() + 1, 2).atEndOfMonth().toString()))
+				.andExpect(jsonPath("$[2].vencimento").value(LocalDate.of(hoje.getYear() + 1, 3, 31).toString()));
+	}
+
+	@Test
 	void simulaAsParcelas() throws Exception {
 		mvc.perform(get("/api/crediario/simulacao?valor=100&parcelas=3").session(sessao))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.length()").value(3))
 				.andExpect(jsonPath("$[0].valor").value(33.34))
 				.andExpect(jsonPath("$[1].valor").value(33.33))
-				.andExpect(jsonPath("$[0].vencimento").value(hoje.plusDays(30).toString()));
+				.andExpect(jsonPath("$[0].vencimento").value(hoje.plusMonths(1).toString()));
 		mvc.perform(get("/api/crediario/simulacao?valor=0.03&parcelas=4").session(sessao))
 				.andExpect(status().isUnprocessableContent())
 				.andExpect(jsonPath("$.mensagem").value("O valor é pequeno demais para dividir em 4 parcelas."));
