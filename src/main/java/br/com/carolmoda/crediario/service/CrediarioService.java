@@ -122,6 +122,14 @@ public class CrediarioService {
 		});
 	}
 
+	/** Garante que a parcela existe (ex.: antes de registrar um lembrete dela). */
+	@Transactional(readOnly = true)
+	public void exigirParcela(Long parcelaId) {
+		if (!parcelas.existsById(parcelaId)) {
+			throw new RecursoNaoEncontradoException("Parcela não encontrada.");
+		}
+	}
+
 	@Transactional(readOnly = true)
 	public BigDecimal saldoDevedor(Long clienteId) {
 		List<Parcela> todas = parcelasDasContasAbertas(clienteId);
