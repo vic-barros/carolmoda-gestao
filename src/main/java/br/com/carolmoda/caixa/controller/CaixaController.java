@@ -5,6 +5,7 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -12,6 +13,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import br.com.carolmoda.caixa.dto.AberturaDeCaixa;
+import br.com.carolmoda.caixa.dto.FechamentoDeCaixa;
 import br.com.carolmoda.caixa.dto.NovoMovimentoDeCaixa;
 import br.com.carolmoda.caixa.dto.SessaoDeCaixaResumo;
 import br.com.carolmoda.caixa.model.TipoDeMovimento;
@@ -45,6 +47,18 @@ class CaixaController {
 	@PostMapping("/suprimento")
 	SessaoDeCaixaResumo suprimento(@Valid @RequestBody NovoMovimentoDeCaixa movimento) {
 		return caixa.registrar(TipoDeMovimento.SUPRIMENTO, movimento.valor(), movimento.motivo());
+	}
+
+	/** Fecha o caixa aberto com os valores conferidos em cada destino (RF29). */
+	@PostMapping("/fechar")
+	SessaoDeCaixaResumo fechar(@Valid @RequestBody FechamentoDeCaixa conferido) {
+		return caixa.fechar(conferido);
+	}
+
+	/** Qualquer sessão, aberta ou fechada (para consultar fechamentos anteriores). */
+	@GetMapping("/sessoes/{id}")
+	SessaoDeCaixaResumo sessao(@PathVariable Long id) {
+		return caixa.obter(id);
 	}
 
 }

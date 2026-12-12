@@ -1,0 +1,54 @@
+package br.com.carolmoda.vendas.controller;
+
+import java.time.LocalDate;
+
+import jakarta.validation.Valid;
+
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+import br.com.carolmoda.vendas.dto.CancelamentoDeVenda;
+import br.com.carolmoda.vendas.dto.NovaVenda;
+import br.com.carolmoda.vendas.dto.VendaResumo;
+import br.com.carolmoda.vendas.dto.VendasDoDia;
+import br.com.carolmoda.vendas.service.VendaService;
+import lombok.RequiredArgsConstructor;
+
+@RestController
+@RequestMapping("/api/vendas")
+@RequiredArgsConstructor
+class VendaController {
+
+	private final VendaService vendas;
+
+	@PostMapping
+	@ResponseStatus(HttpStatus.CREATED)
+	VendaResumo registrar(@Valid @RequestBody NovaVenda nova) {
+		return vendas.registrar(nova);
+	}
+
+	/** Vendas de um dia ({@code ?data=2027-01-12}); sem a data, as de hoje. */
+	@GetMapping
+	VendasDoDia doDia(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate data) {
+		return vendas.doDia(data != null ? data : LocalDate.now());
+	}
+
+	@GetMapping("/{id}")
+	VendaResumo obter(@PathVariable Long id) {
+		return vendas.obter(id);
+	}
+
+	@PostMapping("/{id}/cancelar")
+	VendaResumo cancelar(@PathVariable Long id, @Valid @RequestBody CancelamentoDeVenda cancelamento) {
+		return vendas.cancelar(id, cancelamento.motivo());
+	}
+
+}

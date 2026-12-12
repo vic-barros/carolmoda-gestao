@@ -39,7 +39,7 @@ Dentro de cada módulo, o código é separado por camada:
 - Ao criar `service` ou `dto` num módulo novo, adicionar o `package-info.java` com `@NamedInterface`.
 - Records de requisição ficam em `dto`, não aninhados no controller.
 - `shared` é módulo aberto (todos usam): `shared.dto` (`Pagina`, `ErroApi`), `shared.exception`
-  (exceções de negócio e `TratadorDeErros`), `shared.util` (`Texto`).
+  (exceções de negócio e `TratadorDeErros`), `shared.util` (`Texto`, `Dinheiro`).
 
 ## Regras de código
 
