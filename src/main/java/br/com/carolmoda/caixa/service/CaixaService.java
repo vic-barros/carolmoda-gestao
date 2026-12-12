@@ -139,7 +139,8 @@ public class CaixaService {
 
 	/** Tudo o que entrou e saiu numa sessão, já somado. */
 	private record Apuracao(List<MovimentoCaixa> movimentos, BigDecimal suprimentos, BigDecimal sangrias,
-			BigDecimal totalVendas, Map<FormaDePagamento, BigDecimal> porForma,
+			BigDecimal totalVendas, BigDecimal vendasNoCrediario, BigDecimal recebidoCrediario,
+			Map<FormaDePagamento, BigDecimal> porForma,
 			Map<DestinoDoDinheiro, BigDecimal> esperadoPorDestino) {
 	}
 
@@ -152,6 +153,11 @@ public class CaixaService {
 				.flatMap(fonte -> fonte.lancamentosDaSessao(sessao.getId()).stream()).toList();
 		BigDecimal totalVendas = Dinheiro.somar(lancamentos.stream()
 				.filter(l -> l.tipo() == TipoDeLancamento.VENDA).map(LancamentoDoCaixa::valor).toList());
+		BigDecimal vendasNoCrediario = Dinheiro.somar(lancamentos.stream()
+				.filter(l -> l.tipo() == TipoDeLancamento.VENDA && l.forma() == FormaDePagamento.CREDIARIO)
+				.map(LancamentoDoCaixa::valor).toList());
+		BigDecimal recebidoCrediario = Dinheiro.somar(lancamentos.stream()
+				.filter(l -> l.tipo() == TipoDeLancamento.RECEBIMENTO_CREDIARIO).map(LancamentoDoCaixa::valor).toList());
 
 		Map<FormaDePagamento, BigDecimal> porForma = new EnumMap<>(FormaDePagamento.class);
 		for (FormaDePagamento forma : FormaDePagamento.values()) {
@@ -163,11 +169,16 @@ public class CaixaService {
 		for (DestinoDoDinheiro destino : DestinoDoDinheiro.values()) {
 			porDestino.put(destino, Dinheiro.ZERO);
 		}
-		porForma.forEach((forma, valor) -> porDestino.merge(forma.destino(), valor, BigDecimal::add));
+		porForma.forEach((forma, valor) -> {
+			if (forma.entraNoCaixa()) {
+				porDestino.merge(forma.destino(), valor, BigDecimal::add);
+			}
+		});
 		porDestino.merge(DestinoDoDinheiro.GAVETA, sessao.getTrocoInicial().add(suprimentos).subtract(sangrias),
 				BigDecimal::add);
 
-		return new Apuracao(lista, suprimentos, sangrias, totalVendas, porForma, porDestino);
+		return new Apuracao(lista, suprimentos, sangrias, totalVendas, vendasNoCrediario, recebidoCrediario, porForma,
+				porDestino);
 	}
 
 	private SessaoDeCaixaResumo resumo(SessaoCaixa sessao) {
@@ -184,7 +195,8 @@ public class CaixaService {
 
 		return new SessaoDeCaixaResumo(sessao.getId(), sessao.getSituacao().name(), sessao.getTrocoInicial(),
 				sessao.getAbertaEm(), sessao.getAbertaPor(), sessao.getFechadaEm(), sessao.getFechadaPor(),
-				apuracao.totalVendas(), apuracao.suprimentos(), apuracao.sangrias(),
+				apuracao.totalVendas(), apuracao.vendasNoCrediario(), apuracao.recebidoCrediario(),
+				apuracao.suprimentos(), apuracao.sangrias(),
 				apuracao.esperadoPorDestino().get(DestinoDoDinheiro.GAVETA), totaisPorForma, destinos,
 				sessao.getObservacaoFechamento(), apuracao.movimentos().stream().map(CaixaService::resumo).toList());
 	}

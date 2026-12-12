@@ -29,7 +29,7 @@ import lombok.NoArgsConstructor;
 
 /**
  * Venda lançada no caixa. Na fase 1 não tem itens: só o valor total, as formas de pagamento e uma
- * descrição opcional ("2 blusas e 1 sandália").
+ * descrição opcional ("2 blusas e 1 sandália"). A parte paga no crediário vira uma conta no módulo de crediário.
  * <p>
  * Uma venda nunca é editada. Se foi lançada errada, é cancelada (com motivo) e lançada de novo.
  */
@@ -53,6 +53,9 @@ public class Venda {
 
 	@Column(length = 200, updatable = false)
 	private String descricao;
+
+	@Column(name = "cliente_id", updatable = false)
+	private Long clienteId;
 
 	@ElementCollection(fetch = FetchType.EAGER)
 	@CollectionTable(name = "pagamento_venda", joinColumns = @JoinColumn(name = "venda_id"))
@@ -91,23 +94,33 @@ public class Venda {
 	 * @param dinheiroRecebido quanto a cliente entregou em dinheiro, para calcular o troco (RF14);
 	 *                         {@code null} quando ela deu o valor exato
 	 */
-	public Venda(Long sessaoCaixaId, BigDecimal valorTotal, String descricao, List<Pagamento> pagamentos,
-			BigDecimal dinheiroRecebido, Long idUsuaria) {
+	public Venda(Long sessaoCaixaId, BigDecimal valorTotal, String descricao, Long clienteId,
+			List<Pagamento> pagamentos, BigDecimal dinheiroRecebido, Long idUsuaria) {
 		if (pagamentos.isEmpty()) {
 			throw new RegraDeNegocioException("Informe pelo menos uma forma de pagamento.");
 		}
 		conferirFormas(pagamentos);
+		if (clienteId == null && pagamentos.stream().anyMatch(p -> p.getForma() == FormaDePagamento.CREDIARIO)) {
+			throw new RegraDeNegocioException("Venda no crediário precisa de uma cliente cadastrada.");
+		}
 		conferirSoma(valorTotal, pagamentos);
 
 		this.sessaoCaixaId = sessaoCaixaId;
 		this.valorTotal = valorTotal;
 		this.descricao = descricao;
+		this.clienteId = clienteId;
 		this.pagamentos.addAll(pagamentos);
 		this.troco = calcularTroco(pagamentos, dinheiroRecebido);
 		this.dinheiroRecebido = dinheiroRecebido;
 		this.situacao = SituacaoDaVenda.CONCLUIDA;
 		this.registradaEm = LocalDateTime.now();
 		this.registradaPor = idUsuaria;
+	}
+
+	/** Parte da venda que ficou a prazo, no crediário; zero quando não houve crediário. */
+	public BigDecimal valorNoCrediario() {
+		return pagamentos.stream().filter(p -> p.getForma() == FormaDePagamento.CREDIARIO).map(Pagamento::getValor)
+				.findFirst().orElse(Dinheiro.ZERO);
 	}
 
 	/** Parte da venda paga em dinheiro (sem o troco), que sai da gaveta se a venda for cancelada. */

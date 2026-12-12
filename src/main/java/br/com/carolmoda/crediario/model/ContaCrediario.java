@@ -1,0 +1,149 @@
+package br.com.carolmoda.crediario.model;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
+import jakarta.persistence.Table;
+
+import br.com.carolmoda.shared.exception.RegraDeNegocioException;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
+/**
+ * Conta do crediário: a parte de uma venda que ficou a prazo, dividida em até 4 parcelas (RF18, RN05).
+ * <p>
+ * Os valores e vencimentos não mudam depois de criados. O que já foi pago vem dos abatimentos dos
+ * recebimentos; por isso a conta só guarda se está aberta ou foi cancelada junto com a venda.
+ */
+@Entity
+@Table(name = "conta_crediario")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class ContaCrediario {
+
+	public static final int MAXIMO_PARCELAS = 4;
+	public static final int INTERVALO_PADRAO_DIAS = 30;
+	public static final int INTERVALO_MAXIMO_DIAS = 90;
+
+	public enum Situacao {
+		ABERTA, CANCELADA
+	}
+
+	@Id
+	@GeneratedValue(strategy = GenerationType.IDENTITY)
+	private Long id;
+
+	@Column(name = "cliente_id", nullable = false, updatable = false)
+	private Long clienteId;
+
+	@Column(name = "venda_id", nullable = false, updatable = false)
+	private Long vendaId;
+
+	@Column(name = "valor_total", nullable = false, precision = 12, scale = 2, updatable = false)
+	private BigDecimal valorTotal;
+
+	@Column(name = "numero_parcelas", nullable = false, updatable = false)
+	private int numeroParcelas;
+
+	@Column(name = "primeiro_vencimento", nullable = false, updatable = false)
+	private LocalDate primeiroVencimento;
+
+	@Column(name = "intervalo_dias", nullable = false, updatable = false)
+	private int intervaloDias;
+
+	@Enumerated(EnumType.STRING)
+	@Column(nullable = false, length = 10)
+	private Situacao situacao;
+
+	@Column(name = "criada_em", nullable = false, updatable = false)
+	private LocalDateTime criadaEm;
+
+	@Column(name = "criada_por", nullable = false, updatable = false)
+	private Long criadaPor;
+
+	@Column(name = "cancelada_em")
+	private LocalDateTime canceladaEm;
+
+	@Column(name = "cancelada_por")
+	private Long canceladaPor;
+
+	@OneToMany(mappedBy = "conta", cascade = CascadeType.PERSIST)
+	@OrderBy("numero")
+	private List<Parcela> parcelas = new ArrayList<>();
+
+	/**
+	 * Cria a conta e gera as parcelas: valores iguais, com os centavos que sobram na primeira (RN18),
+	 * e vencimentos a cada {@code intervaloDias} a partir do primeiro (RF38).
+	 */
+	public ContaCrediario(Long clienteId, Long vendaId, BigDecimal valorTotal, int numeroParcelas,
+			LocalDate primeiroVencimento, int intervaloDias, LocalDate hoje, Long idUsuaria) {
+		if (numeroParcelas < 1 || numeroParcelas > MAXIMO_PARCELAS) {
+			throw new RegraDeNegocioException("O crediário pode ser de 1 a %d parcelas.".formatted(MAXIMO_PARCELAS));
+		}
+		if (intervaloDias < 1 || intervaloDias > INTERVALO_MAXIMO_DIAS) {
+			throw new RegraDeNegocioException(
+					"O intervalo entre as parcelas precisa ser de 1 a %d dias.".formatted(INTERVALO_MAXIMO_DIAS));
+		}
+		if (!primeiroVencimento.isAfter(hoje)) {
+			throw new RegraDeNegocioException("O primeiro vencimento precisa ser depois de hoje.");
+		}
+		this.clienteId = clienteId;
+		this.vendaId = vendaId;
+		this.valorTotal = valorTotal;
+		this.numeroParcelas = numeroParcelas;
+		this.primeiroVencimento = primeiroVencimento;
+		this.intervaloDias = intervaloDias;
+		this.situacao = Situacao.ABERTA;
+		this.criadaEm = LocalDateTime.now();
+		this.criadaPor = idUsuaria;
+		List<BigDecimal> valores = dividir(valorTotal, numeroParcelas);
+		for (int i = 0; i < numeroParcelas; i++) {
+			parcelas.add(new Parcela(this, i + 1, primeiroVencimento.plusDays((long) i * intervaloDias), valores.get(i)));
+		}
+	}
+
+	/**
+	 * Divide o valor em parcelas iguais; a diferença de centavos vai para a primeira (RN18).
+	 * Ex.: R$ 100,00 em 3x = 33,34 + 33,33 + 33,33.
+	 */
+	public static List<BigDecimal> dividir(BigDecimal valor, int numeroParcelas) {
+		BigDecimal parcela = valor.divide(BigDecimal.valueOf(numeroParcelas), 2, RoundingMode.DOWN);
+		if (parcela.signum() <= 0) {
+			throw new RegraDeNegocioException("O valor é pequeno demais para dividir em %d parcelas.".formatted(numeroParcelas));
+		}
+		BigDecimal primeira = valor.subtract(parcela.multiply(BigDecimal.valueOf(numeroParcelas - 1L)));
+		List<BigDecimal> valores = new ArrayList<>();
+		valores.add(primeira);
+		for (int i = 1; i < numeroParcelas; i++) {
+			valores.add(parcela);
+		}
+		return valores;
+	}
+
+	public boolean estaCancelada() {
+		return situacao == Situacao.CANCELADA;
+	}
+
+	/** Cancela junto com a venda. Quem chama garante que nenhuma parcela foi paga. */
+	public void cancelar(Long idUsuaria) {
+		this.situacao = Situacao.CANCELADA;
+		this.canceladaEm = LocalDateTime.now();
+		this.canceladaPor = idUsuaria;
+	}
+
+}
