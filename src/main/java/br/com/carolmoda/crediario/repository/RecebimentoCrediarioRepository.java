@@ -15,11 +15,12 @@ public interface RecebimentoCrediarioRepository extends JpaRepository<Recebiment
 
 	List<RecebimentoCrediario> findBySessaoCaixaId(Long sessaoCaixaId);
 
-	/** Quanto já foi pago de cada parcela, somando os abatimentos de todos os recebimentos. */
+	/** Quanto já foi pago de cada parcela, somando os abatimentos dos recebimentos que não foram estornados. */
 	@Query("""
 			select a.parcelaId as parcelaId, sum(a.valor) as pago
 			from RecebimentoCrediario r join r.abatimentos a
 			where a.parcelaId in :parcelas
+			  and not exists (select 1 from EstornoRecebimento e where e.recebimentoId = r.id)
 			group by a.parcelaId""")
 	List<PagoPorParcela> pagoPorParcela(Collection<Long> parcelas);
 
