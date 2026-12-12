@@ -103,7 +103,7 @@ public class ClienteService {
 
 	static ClienteResumo resumo(Cliente c) {
 		return new ClienteResumo(c.getId(), c.getNome(), c.getCpf(), c.getTelefone(), c.getEndereco(),
-				c.getObservacoes(), c.isAtivo(), c.getCriadoEm());
+				c.getObservacoes(), c.isAtivo(), c.getCriadoEm(), c.getFamiliaId());
 	}
 
 }

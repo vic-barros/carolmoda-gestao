@@ -48,6 +48,10 @@ public class Cliente {
 	@Column(nullable = false)
 	private boolean ativo = true;
 
+	/** Ficha de família de que a cliente faz parte, se fizer. */
+	@Column(name = "familia_id")
+	private Long familiaId;
+
 	@Column(name = "criado_em", nullable = false, updatable = false)
 	private LocalDateTime criadoEm;
 
@@ -78,6 +82,16 @@ public class Cliente {
 
 	public void reativar(Long idUsuaria) {
 		this.ativo = true;
+		registrarAlteracao(idUsuaria);
+	}
+
+	public void entrarNaFamilia(Long familiaId, Long idUsuaria) {
+		this.familiaId = familiaId;
+		registrarAlteracao(idUsuaria);
+	}
+
+	public void sairDaFamilia(Long idUsuaria) {
+		this.familiaId = null;
 		registrarAlteracao(idUsuaria);
 	}
 

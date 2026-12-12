@@ -20,6 +20,7 @@ import br.com.carolmoda.caixa.service.CaixaService;
 import br.com.carolmoda.crediario.dto.AbatimentoResumo;
 import br.com.carolmoda.crediario.dto.ContaResumo;
 import br.com.carolmoda.crediario.dto.ExtratoDaCliente;
+import br.com.carolmoda.crediario.dto.MembroDaFamilia;
 import br.com.carolmoda.crediario.dto.NovoRecebimento;
 import br.com.carolmoda.crediario.dto.ParcelaEmAberto;
 import br.com.carolmoda.crediario.dto.ParcelaResumo;
@@ -123,6 +124,18 @@ public class CrediarioService {
 		List<Parcela> todas = parcelasDasContasAbertas(clienteId);
 		Map<Long, BigDecimal> pago = pagoPorParcela(todas);
 		return Dinheiro.somar(todas.stream().map(p -> saldo(p, pago)).toList());
+	}
+
+	/** Saldo devedor e parte vencida da cliente, sem o extrato completo (ex.: para a ficha de família). */
+	@Transactional(readOnly = true)
+	MembroDaFamilia situacaoNaFamilia(Cliente cliente) {
+		LocalDate hoje = LocalDate.now();
+		List<Parcela> todas = parcelasDasContasAbertas(cliente.getId());
+		Map<Long, BigDecimal> pago = pagoPorParcela(todas);
+		BigDecimal saldo = Dinheiro.somar(todas.stream().map(p -> saldo(p, pago)).toList());
+		BigDecimal vencido = Dinheiro.somar(todas.stream().filter(p -> p.getVencimento().isBefore(hoje))
+				.map(p -> saldo(p, pago)).toList());
+		return new MembroDaFamilia(ClienteService.resumo(cliente), saldo, vencido);
 	}
 
 	/** Extrato da cliente: contas, parcelas, pagamentos e saldo devedor (RF21). */
