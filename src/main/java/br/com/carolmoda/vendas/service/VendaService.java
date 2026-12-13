@@ -7,16 +7,26 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import br.com.carolmoda.caixa.dto.FormaDePagamento;
 import br.com.carolmoda.caixa.service.CaixaService;
+import br.com.carolmoda.crediario.dto.ClienteResumo;
 import br.com.carolmoda.crediario.dto.ContaResumo;
+import br.com.carolmoda.crediario.service.ClienteService;
 import br.com.carolmoda.crediario.service.CrediarioService;
+import br.com.carolmoda.infra.dto.DadosDaLoja;
+import br.com.carolmoda.infra.service.ConfiguracaoService;
 import br.com.carolmoda.seguranca.service.UsuarioAtual;
+import br.com.carolmoda.seguranca.service.UsuarioService;
 import br.com.carolmoda.shared.exception.RecursoNaoEncontradoException;
 import br.com.carolmoda.shared.exception.RegraDeNegocioException;
+import br.com.carolmoda.shared.util.Datas;
 import br.com.carolmoda.shared.util.Dinheiro;
 import br.com.carolmoda.shared.util.Texto;
+import br.com.carolmoda.shared.util.WhatsApp;
+import br.com.carolmoda.vendas.dto.ComprovanteDeVenda;
 import br.com.carolmoda.vendas.dto.NovaVenda;
 import br.com.carolmoda.vendas.dto.PagamentoResumo;
+import br.com.carolmoda.vendas.dto.ParcelaDoComprovante;
 import br.com.carolmoda.vendas.dto.VendaResumo;
 import br.com.carolmoda.vendas.dto.VendasDoDia;
 import br.com.carolmoda.vendas.model.Pagamento;
@@ -36,6 +46,9 @@ public class VendaService {
 	private final CaixaService caixa;
 	private final CrediarioService crediario;
 	private final UsuarioAtual usuarioAtual;
+	private final UsuarioService usuarios;
+	private final ClienteService clientes;
+	private final ConfiguracaoService configuracoes;
 
 	/**
 	 * Registra a venda. Se parte dela for no crediário, abre a conta com as parcelas na mesma transação:
@@ -119,6 +132,59 @@ public class VendaService {
 		}
 		venda.cancelar(usuarioAtual.obter().id(), motivo.strip());
 		return resumo(venda);
+	}
+
+	/** Comprovante não fiscal para imprimir ou mandar pelo WhatsApp (RF16). Pode ser reimpresso a qualquer hora. */
+	@Transactional(readOnly = true)
+	public ComprovanteDeVenda comprovante(Long id) {
+		Venda venda = buscar(id);
+		VendaResumo resumo = resumo(venda);
+		DadosDaLoja loja = configuracoes.dadosDaLoja();
+		ClienteResumo cliente = venda.getClienteId() == null ? null : clientes.obter(venda.getClienteId());
+		List<ParcelaDoComprovante> parcelas = resumo.crediario() == null ? List.of()
+				: resumo.crediario().parcelas().stream()
+						.map(p -> new ParcelaDoComprovante(p.numero(), resumo.crediario().parcelas().size(), p.vencimento(),
+								p.valor()))
+						.toList();
+		String texto = textoDoComprovante(loja, resumo, parcelas);
+		return new ComprovanteDeVenda(loja, venda.getId(), venda.getRegistradaEm(), usuarios.nome(venda.getRegistradaPor()),
+				cliente == null ? null : cliente.nome(), venda.getDescricao(), venda.getValorTotal(), resumo.pagamentos(),
+				venda.getDinheiroRecebido(), venda.getTroco(), parcelas, venda.estaCancelada(), texto,
+				cliente == null ? null : WhatsApp.link(cliente.telefone(), texto));
+	}
+
+	private static String textoDoComprovante(DadosDaLoja loja, VendaResumo venda, List<ParcelaDoComprovante> parcelas) {
+		StringBuilder t = new StringBuilder();
+		t.append('*').append(loja.nomeDaLoja()).append("* · comprovante da compra de ")
+				.append(Datas.formatar(venda.registradaEm())).append('\n');
+		if (venda.canceladaEm() != null) {
+			t.append("VENDA CANCELADA\n");
+		}
+		if (venda.descricao() != null) {
+			t.append(venda.descricao()).append('\n');
+		}
+		t.append("Total: ").append(Dinheiro.formatar(venda.valorTotal())).append('\n');
+		for (PagamentoResumo p : venda.pagamentos()) {
+			t.append(p.forma().descricao());
+			if (p.parcelasNoCartao() != null && p.parcelasNoCartao() > 1) {
+				t.append(" em ").append(p.parcelasNoCartao()).append('x');
+			}
+			t.append(": ").append(Dinheiro.formatar(p.valor()));
+			if (p.forma() == FormaDePagamento.DINHEIRO && venda.troco().signum() > 0) {
+				t.append(" (troco ").append(Dinheiro.formatar(venda.troco())).append(')');
+			}
+			t.append('\n');
+		}
+		if (!parcelas.isEmpty()) {
+			t.append("Parcelas do crediário:\n");
+			parcelas.forEach(p -> t.append(p.numero()).append('/').append(p.totalDeParcelas()).append(" vence ")
+					.append(Datas.formatar(p.vencimento())).append(": ").append(Dinheiro.formatar(p.valor())).append('\n'));
+		}
+		if (loja.rodapeDoComprovante() != null) {
+			t.append(loja.rodapeDoComprovante()).append('\n');
+		}
+		t.append("Não é documento fiscal.");
+		return t.toString();
 	}
 
 	private Venda buscar(Long id) {

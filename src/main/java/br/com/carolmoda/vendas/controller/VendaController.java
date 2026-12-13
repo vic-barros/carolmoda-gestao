@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import br.com.carolmoda.vendas.dto.CancelamentoDeVenda;
+import br.com.carolmoda.vendas.dto.ComprovanteDeVenda;
 import br.com.carolmoda.vendas.dto.NovaVenda;
 import br.com.carolmoda.vendas.dto.VendaResumo;
 import br.com.carolmoda.vendas.dto.VendasDoDia;
@@ -44,6 +45,12 @@ class VendaController {
 	@GetMapping("/{id}")
 	VendaResumo obter(@PathVariable Long id) {
 		return vendas.obter(id);
+	}
+
+	/** Comprovante não fiscal da venda (RF16): dados para a impressão e o texto para o WhatsApp. */
+	@GetMapping("/{id}/comprovante")
+	ComprovanteDeVenda comprovante(@PathVariable Long id) {
+		return vendas.comprovante(id);
 	}
 
 	@PostMapping("/{id}/cancelar")

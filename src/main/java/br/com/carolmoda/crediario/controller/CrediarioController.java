@@ -24,6 +24,7 @@ import br.com.carolmoda.crediario.dto.ParcelaEmAberto;
 import br.com.carolmoda.crediario.dto.ParcelaSimulada;
 import br.com.carolmoda.crediario.dto.PrazosDoCrediario;
 import br.com.carolmoda.crediario.dto.RecebimentoResumo;
+import br.com.carolmoda.crediario.dto.ReciboDePagamento;
 import br.com.carolmoda.crediario.dto.SituacaoDaParcela;
 import br.com.carolmoda.crediario.service.CrediarioService;
 import br.com.carolmoda.shared.exception.RegraDeNegocioException;
@@ -47,6 +48,12 @@ class CrediarioController {
 	@ResponseStatus(HttpStatus.CREATED)
 	RecebimentoResumo receber(@PathVariable Long id, @Valid @RequestBody NovoRecebimento recebimento) {
 		return crediario.receber(id, recebimento);
+	}
+
+	/** Recibo do pagamento (RF23): dados para a impressão e o texto para o WhatsApp. */
+	@GetMapping("/recebimentos/{id}/recibo")
+	ReciboDePagamento recibo(@PathVariable Long id) {
+		return crediario.recibo(id);
 	}
 
 	/** Estorna um recebimento lançado errado: o valor volta para as parcelas e sai do caixa aberto. */

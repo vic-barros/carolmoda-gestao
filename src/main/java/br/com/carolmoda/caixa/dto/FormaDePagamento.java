@@ -9,19 +9,26 @@ package br.com.carolmoda.caixa.dto;
  */
 public enum FormaDePagamento {
 
-	DINHEIRO(DestinoDoDinheiro.GAVETA),
-	DEBITO(DestinoDoDinheiro.MAQUINETA),
+	DINHEIRO(DestinoDoDinheiro.GAVETA, "Dinheiro"),
+	DEBITO(DestinoDoDinheiro.MAQUINETA, "Débito"),
 	/** Crédito à vista ou parcelado na maquineta: para a loja é venda à vista (RN03). */
-	CREDITO(DestinoDoDinheiro.MAQUINETA),
-	PIX_MAQUINETA(DestinoDoDinheiro.MAQUINETA),
-	PIX_CNPJ(DestinoDoDinheiro.CONTA_CNPJ),
+	CREDITO(DestinoDoDinheiro.MAQUINETA, "Crédito"),
+	PIX_MAQUINETA(DestinoDoDinheiro.MAQUINETA, "Pix na maquineta"),
+	PIX_CNPJ(DestinoDoDinheiro.CONTA_CNPJ, "Pix no CNPJ"),
 	/** Venda a prazo (RF18): vira uma conta do crediário e não entra em nenhum destino no dia. */
-	CREDIARIO(null);
+	CREDIARIO(null, "Crediário");
 
 	private final DestinoDoDinheiro destino;
+	private final String descricao;
 
-	FormaDePagamento(DestinoDoDinheiro destino) {
+	FormaDePagamento(DestinoDoDinheiro destino, String descricao) {
 		this.destino = destino;
+		this.descricao = descricao;
+	}
+
+	/** Nome para mostrar à usuária e à cliente (comprovante, recibo, WhatsApp). */
+	public String descricao() {
+		return descricao;
 	}
 
 	/** Destino do dinheiro; {@code null} no crediário, que não entra no caixa no dia da venda. */

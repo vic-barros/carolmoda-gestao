@@ -4,6 +4,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import br.com.carolmoda.infra.dto.ConfiguracaoDaLoja;
+import br.com.carolmoda.infra.dto.DadosDaLoja;
 import br.com.carolmoda.infra.dto.NovaConfiguracaoDaLoja;
 import br.com.carolmoda.infra.model.ConfiguracaoLoja;
 import br.com.carolmoda.infra.repository.ConfiguracaoLojaRepository;
@@ -26,6 +27,14 @@ public class ConfiguracaoService {
 	@Transactional(readOnly = true)
 	public ConfiguracaoDaLoja atual() {
 		return resumo(carregar());
+	}
+
+	/** Só o que sai no comprovante e no recibo. */
+	@Transactional(readOnly = true)
+	public DadosDaLoja dadosDaLoja() {
+		ConfiguracaoLoja c = carregar();
+		return new DadosDaLoja(c.getNomeDaLoja(), c.getRazaoSocial(), c.getCnpj(), c.getEndereco(), c.getTelefone(),
+				c.getRodapeDoComprovante());
 	}
 
 	public ConfiguracaoDaLoja atualizar(NovaConfiguracaoDaLoja nova) {

@@ -32,6 +32,12 @@ public class UsuarioService {
 		return usuarios.findAllByOrderByNomeAsc().stream().map(UsuarioService::resumo).toList();
 	}
 
+	/** Nome da usuária para comprovantes e relatórios; "—" se o id não existir. */
+	@Transactional(readOnly = true)
+	public String nome(Long idUsuaria) {
+		return usuarios.findById(idUsuaria).map(Usuario::getNome).orElse("—");
+	}
+
 	@Transactional(readOnly = true)
 	public boolean existeAlguma() {
 		return usuarios.count() > 0;

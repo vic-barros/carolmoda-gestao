@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import br.com.carolmoda.caixa.dto.FormaDePagamento;
 import br.com.carolmoda.caixa.service.CaixaService;
+import br.com.carolmoda.crediario.dto.AbatimentoDoRecibo;
 import br.com.carolmoda.crediario.dto.AbatimentoResumo;
 import br.com.carolmoda.crediario.dto.ContaResumo;
 import br.com.carolmoda.crediario.dto.ExtratoDaCliente;
@@ -27,6 +28,7 @@ import br.com.carolmoda.crediario.dto.ParcelaResumo;
 import br.com.carolmoda.crediario.dto.ParcelaSimulada;
 import br.com.carolmoda.crediario.dto.PrazosDoCrediario;
 import br.com.carolmoda.crediario.dto.RecebimentoResumo;
+import br.com.carolmoda.crediario.dto.ReciboDePagamento;
 import br.com.carolmoda.crediario.dto.SituacaoDaParcela;
 import br.com.carolmoda.crediario.model.Abatimento;
 import br.com.carolmoda.crediario.model.Cliente;
@@ -39,11 +41,16 @@ import br.com.carolmoda.crediario.repository.ContaCrediarioRepository;
 import br.com.carolmoda.crediario.repository.EstornoRecebimentoRepository;
 import br.com.carolmoda.crediario.repository.ParcelaRepository;
 import br.com.carolmoda.crediario.repository.RecebimentoCrediarioRepository;
+import br.com.carolmoda.infra.dto.DadosDaLoja;
+import br.com.carolmoda.infra.service.ConfiguracaoService;
 import br.com.carolmoda.seguranca.service.UsuarioAtual;
+import br.com.carolmoda.seguranca.service.UsuarioService;
 import br.com.carolmoda.shared.exception.RecursoNaoEncontradoException;
 import br.com.carolmoda.shared.exception.RegraDeNegocioException;
+import br.com.carolmoda.shared.util.Datas;
 import br.com.carolmoda.shared.util.Dinheiro;
 import br.com.carolmoda.shared.util.Texto;
+import br.com.carolmoda.shared.util.WhatsApp;
 import lombok.RequiredArgsConstructor;
 
 /**
@@ -72,6 +79,8 @@ public class CrediarioService {
 	private final EstornoRecebimentoRepository estornos;
 	private final CaixaService caixa;
 	private final UsuarioAtual usuarioAtual;
+	private final UsuarioService usuarios;
+	private final ConfiguracaoService configuracoes;
 
 	/** Garante que a cliente existe e está ativa, para ser vinculada a uma venda. */
 	@Transactional(readOnly = true)
@@ -247,6 +256,64 @@ public class CrediarioService {
 				.flatMap(c -> c.getParcelas().stream()).toList();
 		Map<Long, Parcela> porId = todas.stream().collect(Collectors.toMap(Parcela::getId, Function.identity()));
 		return resumo(recebimento, porId, estorno, saldoDevedor(recebimento.getClienteId()));
+	}
+
+	/**
+	 * Recibo de um pagamento (RF23), para imprimir ou mandar pelo WhatsApp. Pode ser reimpresso a qualquer hora;
+	 * o saldo e o próximo vencimento são os do dia da emissão.
+	 */
+	@Transactional(readOnly = true)
+	public ReciboDePagamento recibo(Long recebimentoId) {
+		RecebimentoCrediario r = recebimentos.findById(recebimentoId)
+				.orElseThrow(() -> new RecursoNaoEncontradoException("Recebimento não encontrado."));
+		Cliente cliente = buscarCliente(r.getClienteId());
+		LocalDate hoje = LocalDate.now();
+		List<ContaCrediario> doCliente = contas.findByClienteIdOrderByCriadaEmAscIdAsc(cliente.getId());
+		Map<Long, Parcela> porId = doCliente.stream().flatMap(c -> c.getParcelas().stream())
+				.collect(Collectors.toMap(Parcela::getId, Function.identity()));
+		List<AbatimentoDoRecibo> abatimentos = r.getAbatimentos().stream().map(a -> {
+			Parcela p = porId.get(a.getParcelaId());
+			return new AbatimentoDoRecibo(p.getNumero(), p.getConta().getNumeroParcelas(),
+					p.getConta().getCriadaEm().toLocalDate(), p.getVencimento(), a.getValor());
+		}).toList();
+
+		List<Parcela> abertas = new ArrayList<>(parcelasDasContasAbertas(cliente.getId()));
+		Map<Long, BigDecimal> pago = pagoPorParcela(abertas);
+		abertas.removeIf(p -> saldo(p, pago).signum() == 0);
+		abertas.sort(MAIS_ANTIGA_PRIMEIRO);
+		BigDecimal saldoDevedor = Dinheiro.somar(abertas.stream().map(p -> saldo(p, pago)).toList());
+		Parcela proxima = abertas.isEmpty() ? null : abertas.getFirst();
+		boolean estornado = estornos.existsByRecebimentoId(recebimentoId);
+		DadosDaLoja loja = configuracoes.dadosDaLoja();
+
+		String texto = textoDoRecibo(loja, cliente.getNome(), r, abatimentos, hoje, saldoDevedor, proxima,
+				proxima == null ? null : saldo(proxima, pago), estornado);
+		return new ReciboDePagamento(loja, r.getId(), r.getRecebidoEm(), usuarios.nome(r.getRecebidoPor()),
+				cliente.getNome(), r.getValor(), r.getForma(), r.getDinheiroRecebido(), r.getTroco(), abatimentos, hoje,
+				saldoDevedor, proxima == null ? null : proxima.getVencimento(),
+				proxima == null ? null : saldo(proxima, pago), estornado, texto, WhatsApp.link(cliente.getTelefone(), texto));
+	}
+
+	private static String textoDoRecibo(DadosDaLoja loja, String cliente, RecebimentoCrediario r,
+			List<AbatimentoDoRecibo> abatimentos, LocalDate hoje, BigDecimal saldo, Parcela proxima,
+			BigDecimal valorProxima, boolean estornado) {
+		StringBuilder t = new StringBuilder();
+		t.append('*').append(loja.nomeDaLoja()).append("* · recibo de pagamento\n");
+		if (estornado) {
+			t.append("PAGAMENTO ESTORNADO\n");
+		}
+		t.append(cliente).append(", recebemos ").append(Dinheiro.formatar(r.getValor())).append(" em ")
+				.append(Datas.formatar(r.getRecebidoEm())).append(" (").append(r.getForma().descricao()).append(").\n");
+		t.append("Abateu:\n");
+		abatimentos.forEach(a -> t.append(a.numero()).append('/').append(a.totalDeParcelas()).append(" da compra de ")
+				.append(Datas.formatar(a.dataDaCompra())).append(": ").append(Dinheiro.formatar(a.valor())).append('\n'));
+		t.append("Saldo em ").append(Datas.formatar(hoje)).append(": ").append(Dinheiro.formatar(saldo)).append('\n');
+		if (proxima != null) {
+			t.append("Próximo vencimento: ").append(Datas.formatar(proxima.getVencimento())).append(", ")
+					.append(Dinheiro.formatar(valorProxima)).append('\n');
+		}
+		t.append("Obrigada!");
+		return t.toString();
 	}
 
 	/**
