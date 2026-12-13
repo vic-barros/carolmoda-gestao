@@ -7,9 +7,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import br.com.carolmoda.caixa.dto.CaixaFechado;
 import br.com.carolmoda.caixa.dto.ConferenciaPorDestino;
 import br.com.carolmoda.caixa.dto.DestinoDoDinheiro;
 import br.com.carolmoda.caixa.dto.FechamentoDeCaixa;
@@ -48,6 +50,7 @@ public class CaixaService {
 	private final ConferenciaCaixaRepository conferencias;
 	private final List<FonteDeLancamentos> fontes;
 	private final UsuarioAtual usuarioAtual;
+	private final ApplicationEventPublisher eventos;
 
 	@Transactional(readOnly = true)
 	public Optional<SessaoDeCaixaResumo> atual() {
@@ -129,6 +132,7 @@ public class CaixaService {
 
 		conferencias.saveAll(lista);
 		sessao.fechar(usuarioAtual.obter().id(), observacao);
+		eventos.publishEvent(new CaixaFechado(sessao.getId(), sessao.getFechadaEm()));
 		return resumo(sessao);
 	}
 

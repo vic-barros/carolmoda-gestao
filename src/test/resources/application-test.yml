@@ -4,3 +4,7 @@
 spring:
   datasource:
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_TEST_NAME:carolmoda_teste}
+
+carolmoda:
+  backup:
+    ao-iniciar: false
