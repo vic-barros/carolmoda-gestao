@@ -1,11 +1,8 @@
 package br.com.carolmoda.notificacoes.service;
 
 import java.math.BigDecimal;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.HashMap;
 import java.util.List;
@@ -26,7 +23,9 @@ import br.com.carolmoda.notificacoes.dto.PainelDeVencimentos;
 import br.com.carolmoda.notificacoes.model.LembreteEnviado;
 import br.com.carolmoda.notificacoes.repository.LembreteEnviadoRepository;
 import br.com.carolmoda.seguranca.service.UsuarioAtual;
+import br.com.carolmoda.shared.util.Datas;
 import br.com.carolmoda.shared.util.Dinheiro;
+import br.com.carolmoda.shared.util.WhatsApp;
 import lombok.RequiredArgsConstructor;
 
 /**
@@ -37,8 +36,6 @@ import lombok.RequiredArgsConstructor;
 @Transactional
 @RequiredArgsConstructor
 public class PainelService {
-
-	private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
 	private final CrediarioService crediario;
 	private final ConfiguracaoService configuracoes;
@@ -92,19 +89,13 @@ public class PainelService {
 		String mensagem = modelo
 				.replace("{nome}", primeiroNome(p.nomeDaCliente()))
 				.replace("{valor}", Dinheiro.formatar(p.saldo()))
-				.replace("{vencimento}", p.vencimento().format(DATA))
+				.replace("{vencimento}", Datas.formatar(p.vencimento()))
 				.replace("{loja}", loja.nomeDaLoja())
 				.replace("{chavePix}", loja.chavePix() == null ? "" : loja.chavePix());
 		long paraVencer = p.situacao() == SituacaoDaParcela.VENCIDA ? 0 : ChronoUnit.DAYS.between(hoje, p.vencimento());
 		return new AvisoDeParcela(p.parcelaId(), p.contaId(), p.clienteId(), p.nomeDaCliente(), p.telefone(), p.numero(),
 				p.totalDeParcelas(), p.vencimento(), p.saldo(), p.situacao(), p.diasDeAtraso(), paraVencer, ultimoLembrete,
-				mensagem, linkWhatsApp(p.telefone(), mensagem));
-	}
-
-	/** Link do WhatsApp (wa.me) com o DDI do Brasil e a mensagem já escrita. */
-	static String linkWhatsApp(String telefone, String mensagem) {
-		String texto = URLEncoder.encode(mensagem, StandardCharsets.UTF_8).replace("+", "%20");
-		return "https://wa.me/55" + telefone + "?text=" + texto;
+				mensagem, WhatsApp.link(p.telefone(), mensagem));
 	}
 
 	private static String primeiroNome(String nome) {
