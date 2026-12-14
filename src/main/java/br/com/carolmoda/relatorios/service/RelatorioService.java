@@ -2,24 +2,36 @@ package br.com.carolmoda.relatorios.service;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.TreeMap;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import br.com.carolmoda.caixa.dto.DestinoDoDinheiro;
 import br.com.carolmoda.caixa.dto.FormaDePagamento;
+import br.com.carolmoda.caixa.dto.SangriaOuSuprimento;
 import br.com.carolmoda.caixa.dto.SangriasESuprimentos;
 import br.com.carolmoda.caixa.service.CaixaService;
 import br.com.carolmoda.crediario.dto.ContasAReceber;
+import br.com.carolmoda.crediario.dto.PagamentoNoPeriodo;
 import br.com.carolmoda.crediario.dto.RecebidoPorForma;
 import br.com.carolmoda.crediario.service.ConsultaDoCrediario;
+import br.com.carolmoda.relatorios.dto.DiaDoMovimento;
+import br.com.carolmoda.relatorios.dto.LancamentoDoMovimento;
 import br.com.carolmoda.relatorios.dto.LinhaDoMovimento;
+import br.com.carolmoda.relatorios.dto.MovimentoDetalhado;
 import br.com.carolmoda.relatorios.dto.MovimentoFinanceiro;
 import br.com.carolmoda.relatorios.dto.RelatorioDeVendas;
 import br.com.carolmoda.relatorios.dto.TotalNoDestino;
@@ -27,9 +39,12 @@ import br.com.carolmoda.relatorios.dto.VendasDaUsuaria;
 import br.com.carolmoda.seguranca.service.UsuarioService;
 import br.com.carolmoda.shared.exception.RegraDeNegocioException;
 import br.com.carolmoda.shared.util.Dinheiro;
+import br.com.carolmoda.vendas.dto.PagamentoResumo;
 import br.com.carolmoda.vendas.dto.ResumoDeVendas;
 import br.com.carolmoda.vendas.dto.TotalPorFormaDeVenda;
+import br.com.carolmoda.vendas.dto.VendaResumo;
 import br.com.carolmoda.vendas.service.ConsultaDeVendas;
+import br.com.carolmoda.vendas.service.VendaService;
 import lombok.RequiredArgsConstructor;
 
 /** Relatórios da tela Relatórios (RF31–RF33). Os períodos incluem os dois dias informados. */
@@ -39,11 +54,13 @@ import lombok.RequiredArgsConstructor;
 public class RelatorioService {
 
 	private static final long PERIODO_MAXIMO_DIAS = 366;
+	private static final DateTimeFormatter HORA = DateTimeFormatter.ofPattern("HH:mm");
 
 	private final ConsultaDeVendas vendas;
 	private final ConsultaDoCrediario crediario;
 	private final CaixaService caixa;
 	private final UsuarioService usuarios;
+	private final VendaService vendasDoDia;
 
 	/** Vendas por período, forma de pagamento e vendedora (RF31). */
 	public RelatorioDeVendas vendas(LocalDate de, LocalDate ate) {
@@ -102,6 +119,70 @@ public class RelatorioService {
 				.toList();
 		return new MovimentoFinanceiro(de, ate, entradas, saidas, totalEntradas, totalSaidas,
 				totalEntradas.subtract(totalSaidas), porDestino, noCrediario);
+	}
+
+	/**
+	 * Movimento separado por dia, com a lista de cada lançamento e o total do período, para exportar em PDF ou Excel.
+	 * Os totais de cada dia são os mesmos do movimento financeiro (RF32).
+	 */
+	public MovimentoDetalhado movimentoDetalhado(LocalDate de, LocalDate ate) {
+		conferirPeriodo(de, ate);
+		Map<Long, String> nomesDasUsuarias = new HashMap<>();
+		Function<Long, String> nomeDa = id -> id == null ? "" : nomesDasUsuarias.computeIfAbsent(id, usuarios::nome);
+
+		Map<LocalDate, List<LancamentoDoMovimento>> porDia = new TreeMap<>();
+		Function<LocalDateTime, List<LancamentoDoMovimento>> doDia = em -> porDia.computeIfAbsent(em.toLocalDate(),
+				d -> new ArrayList<>());
+
+		List<VendaResumo> vendasDoPeriodo = new ArrayList<>();
+		for (LocalDate d = de; !d.isAfter(ate); d = d.plusDays(1)) {
+			vendasDoPeriodo.addAll(vendasDoDia.doDia(d).vendas());
+		}
+		Map<Long, String> clientes = crediario.nomesDasClientes(
+				vendasDoPeriodo.stream().map(VendaResumo::clienteId).filter(Objects::nonNull).toList());
+		for (VendaResumo v : vendasDoPeriodo) {
+			String detalhe = juntar(clientes.get(v.clienteId()), v.descricao());
+			String observacao = v.canceladaEm() == null ? null
+					: "Venda de %s cancelada às %s — não conta".formatted(Dinheiro.formatar(v.valorTotal()),
+							v.canceladaEm().format(HORA));
+			for (PagamentoResumo p : v.pagamentos()) {
+				boolean aPrazo = p.forma() == FormaDePagamento.CREDIARIO;
+				boolean conta = v.canceladaEm() == null;
+				String obs = observacao;
+				if (conta && p.forma() == FormaDePagamento.DINHEIRO && v.troco() != null && v.troco().signum() > 0) {
+					obs = "Recebeu %s, troco %s".formatted(Dinheiro.formatar(v.dinheiroRecebido()), Dinheiro.formatar(v.troco()));
+				}
+				doDia.apply(v.registradaEm()).add(new LancamentoDoMovimento(v.registradaEm(), "Venda nº " + v.id(), detalhe,
+						p.forma(), conta && !aPrazo ? p.valor() : null, null, conta && aPrazo ? p.valor() : null,
+						nomeDa.apply(v.registradaPor()), obs));
+			}
+		}
+		for (PagamentoNoPeriodo p : crediario.pagamentosDoPeriodo(de, ate)) {
+			doDia.apply(p.em()).add(new LancamentoDoMovimento(p.em(), "Pagamento de crediário", p.cliente(), p.forma(),
+					p.valor(), null, null, nomeDa.apply(p.feitoPor()), p.estornadoDepois() ? "Estornado depois" : null));
+		}
+		for (PagamentoNoPeriodo e : crediario.estornosDoPeriodo(de, ate)) {
+			doDia.apply(e.em()).add(new LancamentoDoMovimento(e.em(), "Estorno de pagamento", e.cliente(), e.forma(),
+					null, e.valor(), null, nomeDa.apply(e.feitoPor()), e.motivoDoEstorno()));
+		}
+		for (SangriaOuSuprimento m : caixa.movimentosDoPeriodo(de, ate)) {
+			boolean sangria = m.sangria();
+			doDia.apply(m.registradoEm()).add(new LancamentoDoMovimento(m.registradoEm(), sangria ? "Sangria" : "Suprimento",
+					m.motivo(), null, sangria ? null : m.valor(), sangria ? m.valor() : null, null,
+					nomeDa.apply(m.registradoPor()), null));
+		}
+
+		List<DiaDoMovimento> dias = porDia.entrySet().stream()
+				.map(e -> new DiaDoMovimento(e.getKey(), movimento(e.getKey(), e.getKey()),
+						e.getValue().stream().sorted(Comparator.comparing(LancamentoDoMovimento::em)).toList()))
+				.toList();
+		return new MovimentoDetalhado(de, ate, dias, movimento(de, ate));
+	}
+
+	private static String juntar(String... partes) {
+		String texto = java.util.Arrays.stream(partes).filter(t -> t != null && !t.isBlank())
+				.collect(Collectors.joining(" · "));
+		return texto.isEmpty() ? null : texto;
 	}
 
 	/** Contas a receber do crediário hoje (RF33). */

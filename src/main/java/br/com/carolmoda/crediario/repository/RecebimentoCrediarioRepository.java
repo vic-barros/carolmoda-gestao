@@ -17,6 +17,9 @@ public interface RecebimentoCrediarioRepository extends JpaRepository<Recebiment
 
 	List<RecebimentoCrediario> findBySessaoCaixaId(Long sessaoCaixaId);
 
+	List<RecebimentoCrediario> findByRecebidoEmGreaterThanEqualAndRecebidoEmLessThanOrderByRecebidoEmAscIdAsc(
+			LocalDateTime inicio, LocalDateTime fim);
+
 	/** Quanto já foi pago de cada parcela, somando os abatimentos dos recebimentos que não foram estornados. */
 	@Query("""
 			select a.parcelaId as parcelaId, sum(a.valor) as pago

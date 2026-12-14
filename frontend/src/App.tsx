@@ -9,6 +9,7 @@ import { FecharCaixa } from './paginas/FecharCaixa';
 import { LancarVenda } from './paginas/LancarVenda';
 import { Login } from './paginas/Login';
 import { NaoEncontrada } from './paginas/NaoEncontrada';
+import { Relatorios } from './paginas/Relatorios';
 import { SessaoProvider } from './sessao/Sessao';
 
 /** As telas da fase 1. Cada EmConstrucao vira a tela de verdade num PR próprio. */
@@ -27,7 +28,7 @@ const rotas = createBrowserRouter([
       { path: '/clientes/:id', element: <EmConstrucao titulo="Ficha da cliente" /> },
       { path: '/clientes/:id/receber', element: <EmConstrucao titulo="Receber pagamento" /> },
       { path: '/familias', element: <EmConstrucao titulo="Famílias" /> },
-      { path: '/relatorios', element: <EmConstrucao titulo="Relatórios" /> },
+      { path: '/relatorios', element: <Relatorios /> },
       { path: '/configuracoes', element: <EmConstrucao titulo="Configurações" /> },
       { path: '/configuracoes/importar', element: <EmConstrucao titulo="Importar fichas do papel" /> },
       { path: '*', element: <NaoEncontrada /> },

@@ -19,6 +19,7 @@ import br.com.carolmoda.caixa.dto.FechamentoDeCaixa;
 import br.com.carolmoda.caixa.dto.FormaDePagamento;
 import br.com.carolmoda.caixa.dto.LancamentoDoCaixa;
 import br.com.carolmoda.caixa.dto.MovimentoDeCaixaResumo;
+import br.com.carolmoda.caixa.dto.SangriaOuSuprimento;
 import br.com.carolmoda.caixa.dto.SangriasESuprimentos;
 import br.com.carolmoda.caixa.dto.SessaoDeCaixaResumo;
 import br.com.carolmoda.caixa.dto.TipoDeLancamento;
@@ -86,6 +87,16 @@ public class CaixaService {
 		SessaoCaixa sessao = sessoes.findById(sessaoId)
 				.orElseThrow(() -> new RecursoNaoEncontradoException("Caixa não encontrado."));
 		return apurar(sessao).esperadoPorDestino().get(DestinoDoDinheiro.GAVETA);
+	}
+
+	/** Cada sangria e suprimento de um período, na ordem em que foram feitos (exportação do movimento). */
+	@Transactional(readOnly = true)
+	public List<SangriaOuSuprimento> movimentosDoPeriodo(LocalDate de, LocalDate ate) {
+		return movimentos.findByRegistradoEmGreaterThanEqualAndRegistradoEmLessThanOrderByRegistradoEmAscIdAsc(
+				de.atStartOfDay(), ate.plusDays(1).atStartOfDay()).stream()
+				.map(m -> new SangriaOuSuprimento(m.getRegistradoEm(), m.getTipo() == TipoDeMovimento.SANGRIA, m.getValor(),
+						m.getMotivo(), m.getRegistradoPor()))
+				.toList();
 	}
 
 	/** Sangrias e suprimentos de um período, para o movimento financeiro (RF32). Inclui os dois dias. */

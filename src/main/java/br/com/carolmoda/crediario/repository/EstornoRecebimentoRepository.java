@@ -1,5 +1,6 @@
 package br.com.carolmoda.crediario.repository;
 
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -17,5 +18,8 @@ public interface EstornoRecebimentoRepository extends JpaRepository<EstornoReceb
 	List<EstornoRecebimento> findByRecebimentoIdIn(Collection<Long> recebimentos);
 
 	List<EstornoRecebimento> findBySessaoCaixaId(Long sessaoCaixaId);
+
+	List<EstornoRecebimento> findByEstornadoEmGreaterThanEqualAndEstornadoEmLessThanOrderByEstornadoEmAscIdAsc(
+			LocalDateTime inicio, LocalDateTime fim);
 
 }
