@@ -304,7 +304,7 @@ public class CrediarioService {
 		String texto = textoDoRecibo(loja, cliente.getNome(), r, abatimentos, hoje, saldoDevedor, proxima,
 				proxima == null ? null : saldo(proxima, pago), estornado);
 		return new ReciboDePagamento(loja, r.getId(), r.getRecebidoEm(), usuarios.nome(r.getRecebidoPor()),
-				cliente.getNome(), r.getValor(), r.getForma(), r.getDinheiroRecebido(), r.getTroco(), abatimentos, hoje,
+				cliente.getId(), cliente.getNome(), r.getValor(), r.getForma(), r.getDinheiroRecebido(), r.getTroco(), abatimentos, hoje,
 				saldoDevedor, proxima == null ? null : proxima.getVencimento(),
 				proxima == null ? null : saldo(proxima, pago), estornado, texto, WhatsApp.link(cliente.getTelefone(), texto));
 	}

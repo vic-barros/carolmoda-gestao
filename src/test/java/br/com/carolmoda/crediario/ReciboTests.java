@@ -49,6 +49,7 @@ class ReciboTests extends TesteDeApi {
 		LocalDate hoje = LocalDate.now();
 		String segunda = hoje.plusMonths(2).format(DATA);
 		mvc.perform(get("/api/crediario/recebimentos/%d/recibo".formatted(recebimento)).session(sessao))
+				.andExpect(jsonPath("$.clienteId").value(maria))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.numero").value(recebimento))
 				.andExpect(jsonPath("$.loja.nomeDaLoja").value("Carol Moda"))

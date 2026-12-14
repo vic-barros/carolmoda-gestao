@@ -433,6 +433,10 @@ function Pagamentos({ extrato, nomeDa, aoEstornar }: PropsPagamentos) {
                     </td>
                     <td>{nomeDa(r.recebidoPor)}</td>
                     <td className="numero">
+                      <div className="ficha-acoes">
+                      <Link to={`/recebimentos/${r.id}`} className="botao botao-secundario botao-pequeno">
+                        Recibo
+                      </Link>
                       {!estornado && estornando !== r.id && (
                         <button
                           type="button"
@@ -448,6 +452,7 @@ function Pagamentos({ extrato, nomeDa, aoEstornar }: PropsPagamentos) {
                           Estornar
                         </button>
                       )}
+                      </div>
                     </td>
                   </tr>
                 );
