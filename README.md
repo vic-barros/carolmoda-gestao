@@ -83,7 +83,7 @@ O Spring Modulith garante que um módulo só use o `service` e o `dto` de outro 
 
 ## Como rodar localmente
 
-**Pré-requisitos:** JDK 21 e PostgreSQL.
+**Pré-requisitos:** JDK 21, PostgreSQL e Node.js 22 (só para as telas).
 
 1. **Crie o usuário e os bancos** `carolmoda` e `carolmoda_teste` (uma vez só). Troque a senha dentro do script antes:
 
@@ -107,13 +107,42 @@ O Spring Modulith garante que um módulo só use o `service` e o `dto` de outro 
 
    No Windows: `mvnw.cmd spring-boot:run`.
 
-4. Acesse `http://localhost:8080`.
+4. **Rode as telas** (em outro terminal), na pasta `frontend`:
+
+   ```bash
+   cd frontend
+   npm install      # só na primeira vez ou quando o package.json mudar
+   npm run dev
+   ```
+
+5. Acesse `http://localhost:5173`. Enquanto você mexe nas telas, o Vite atualiza o navegador sozinho
+   e repassa as chamadas `/api/...` para o backend na porta 8080.
 
 **Primeira usuária:** na primeira vez, o banco não tem nenhuma usuária. Defina `PRIMEIRA_USUARIA_NOME`, `PRIMEIRA_USUARIA_LOGIN` e `PRIMEIRA_USUARIA_SENHA` (no `.env` ou nas variáveis de ambiente) antes de subir a aplicação: ela é criada automaticamente e, depois disso, as variáveis podem ser apagadas. As demais usuárias são cadastradas pelo próprio sistema.
 
 As tabelas são criadas pelo Flyway na primeira execução, a partir de `src/main/resources/db/migration`.
 
 **Testes:** `./mvnw test` (no Windows, `mvnw.cmd test`). O teste que sobe a aplicação inteira usa o banco `carolmoda_teste`, no mesmo PostgreSQL local, com a senha do `.env`.
+
+**Gerar a versão para a loja:** `./mvnw package` (no Windows, `mvnw.cmd package`) roda os testes,
+gera as telas (`npm ci` + `npm run build`) e coloca tudo num único `.jar` em `target/`. Com ele, o sistema
+inteiro abre em `http://localhost:8080`, sem precisar do Node na loja. Para gerar sem as telas:
+`-Dfrontend.pular=true`.
+
+## Telas (frontend)
+
+```text
+frontend/src
+├── api/          chamadas ao backend (cliente.ts cuida do CSRF, da sessão expirada e dos erros)
+├── sessao/       quem está logada (SessaoProvider / useSessao)
+├── componentes/  peças comuns: Menu, Layout, Cabecalho
+├── paginas/      uma tela por arquivo (Login, Caixa, ...)
+├── estilos/      cores e classes do protótipo (base.css)
+└── assets/       logo
+```
+
+Visual e ícones seguem o protótipo das telas da fase 1 (ícones [Lucide](https://lucide.dev/icons/)).
+Para conferir os tipos sem gerar nada: `npm run verificar`.
 
 ## Regras importantes
 
