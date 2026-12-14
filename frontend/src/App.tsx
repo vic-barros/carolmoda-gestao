@@ -3,6 +3,7 @@ import { createBrowserRouter, RouterProvider } from 'react-router';
 import { Layout } from './componentes/Layout';
 import { Caixa } from './paginas/Caixa';
 import { Clientes } from './paginas/Clientes';
+import { Crediario } from './paginas/Crediario';
 import { ComprovanteVenda } from './paginas/ComprovanteVenda';
 import { EmConstrucao } from './paginas/EmConstrucao';
 import { FecharCaixa } from './paginas/FecharCaixa';
@@ -26,7 +27,7 @@ const rotas = createBrowserRouter([
       { path: '/vendas/:id', element: <ComprovanteVenda /> },
       { path: '/caixa', element: <Caixa /> },
       { path: '/caixa/fechar', element: <FecharCaixa /> },
-      { path: '/crediario', element: <EmConstrucao titulo="Crediário" /> },
+      { path: '/crediario', element: <Crediario /> },
       { path: '/clientes', element: <Clientes /> },
       { path: '/clientes/:id', element: <FichaDaCliente /> },
       { path: '/clientes/:id/receber', element: <ReceberPagamento /> },

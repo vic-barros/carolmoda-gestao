@@ -1,0 +1,20 @@
+.botao-lembrar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid #bfdccb;
+  background: #f2f9f4;
+  color: var(--verde);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 8px;
+  padding: 0 12px;
+  height: 36px;
+  white-space: nowrap;
+}
+
+.botao-lembrar:hover {
+  background: var(--verde-fundo);
+  color: var(--verde);
+}

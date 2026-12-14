@@ -1,4 +1,4 @@
-import { Check, HandCoins, MessageCircle, Pencil, Undo2, UserCheck, UserX, UsersRound } from 'lucide-react';
+import { Check, HandCoins, Pencil, Undo2, UserCheck, UserX, UsersRound } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 
@@ -13,9 +13,10 @@ import {
   type ExtratoDaCliente,
   type RecebimentoResumo,
 } from '../api/crediario';
-import { buscarPainel, registrarLembrete, type AvisoDeParcela } from '../api/notificacoes';
+import { buscarPainel, type AvisoDeParcela } from '../api/notificacoes';
 import { useNomesDasUsuarias } from '../api/usuarios';
 import { obterVenda } from '../api/vendas';
+import { BotaoLembrar } from '../componentes/BotaoLembrar';
 import { Cabecalho } from '../componentes/Cabecalho';
 import { FormularioDeCliente } from '../componentes/FormularioDeCliente';
 import { MensagemDeAviso, MensagemDeErro, MensagemDeSucesso } from '../componentes/Mensagens';
@@ -89,13 +90,6 @@ export function FichaDaCliente() {
   const recentes = extrato.recebimentos.filter((r) => !r.estornadoEm && Date.now() - new Date(r.recebidoEm).getTime() <= NOVENTA_DIAS);
   const pagoRecente = recentes.reduce((s, r) => s + r.valor, 0);
 
-  async function lembrar() {
-    if (!aviso) return;
-    window.open(aviso.linkWhatsApp, '_blank', 'noopener');
-    await registrarLembrete(aviso.parcelaId).catch(() => {});
-    setMensagem('Lembrete aberto no WhatsApp. Confira a mensagem e envie por lá.');
-  }
-
   async function mudarSituacao() {
     setErro(null);
     try {
@@ -139,12 +133,7 @@ export function FichaDaCliente() {
               <Pencil size={18} aria-hidden="true" />
               Editar
             </button>
-            {aviso && (
-              <button type="button" className="botao botao-secundario" onClick={lembrar}>
-                <MessageCircle size={18} aria-hidden="true" />
-                Lembrar
-              </button>
-            )}
+            {aviso && <BotaoLembrar aviso={aviso} aoLembrar={() => setMensagem('Lembrete aberto no WhatsApp. Confira a mensagem e envie por lá.')} />}
             {extrato.saldoDevedor > 0 && (
               <Link to={`/clientes/${c.id}/receber`} className="botao">
                 <HandCoins size={18} aria-hidden="true" />

@@ -1,0 +1,141 @@
+.crediario-vermelho {
+  color: #9e2229;
+}
+
+.crediario-amarelo {
+  color: #7a4f08;
+}
+
+.crediario-verde {
+  color: #2e6a50;
+}
+
+.crediario {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  align-items: flex-start;
+}
+
+.crediario-lista {
+  flex: 3 1 780px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.crediario-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+}
+
+.crediario-topo h2,
+.crediario-lateral h2 {
+  font-size: 17px;
+}
+
+.crediario-abas {
+  display: flex;
+  background: var(--fundo);
+  border-radius: 9px;
+  padding: 3px;
+  gap: 2px;
+}
+
+.crediario-abas button {
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  border: 0;
+  border-radius: 7px;
+  padding: 0 14px;
+  min-height: 36px;
+  background: transparent;
+  color: var(--texto-2);
+  cursor: pointer;
+}
+
+.crediario-abas button[aria-selected='true'] {
+  background: var(--cartao);
+  color: var(--texto);
+  box-shadow: 0 1px 2px rgba(42, 34, 26, 0.12);
+}
+
+.crediario-abas .crediario-aba-vencidas[aria-selected='true'] {
+  color: #9e2229;
+}
+
+.crediario-vazio {
+  margin: 0;
+  padding: 0 20px 20px;
+}
+
+.crediario-cliente {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 150px;
+}
+
+.crediario-cliente .ajuda,
+.crediario-lista td:nth-child(3) {
+  white-space: nowrap;
+}
+
+.crediario-cliente a {
+  font-weight: 600;
+  color: var(--texto);
+  text-decoration: none;
+}
+
+.crediario-cliente a:hover {
+  text-decoration: underline;
+}
+
+.crediario-acoes {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.crediario-acoes > div {
+  display: flex;
+  gap: 8px;
+}
+
+.crediario-selecionada td {
+  background: var(--cartao-suave);
+}
+
+.crediario-lateral {
+  flex: 1 1 300px;
+  min-width: 0;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.crediario-lateral p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.crediario-lateral a {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.crediario-balao {
+  background: #e7f3ea;
+  border-radius: 12px 12px 12px 4px;
+  padding: 12px 14px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #1f3a2b;
+  white-space: pre-line;
+}
