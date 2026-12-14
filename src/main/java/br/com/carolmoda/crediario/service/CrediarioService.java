@@ -186,6 +186,7 @@ public class CrediarioService {
 	/**
 	 * Recebe um pagamento de crediário (RF19, RF20). O valor abate das parcelas mais antigas primeiro,
 	 * a vencida mais antiga antes de todas (RN06), e pode ser parcial ou adiantado.
+	 * Quando a cliente escolhe a compra que está pagando ({@code contaId}), abate só as parcelas dela.
 	 */
 	public RecebimentoResumo receber(Long clienteId, NovoRecebimento novo) {
 		buscarCliente(clienteId);
@@ -204,7 +205,21 @@ public class CrediarioService {
 		if (saldoDevedor.signum() == 0) {
 			throw new RegraDeNegocioException("Esta cliente não tem parcelas em aberto no crediário.");
 		}
-		if (valor.compareTo(saldoDevedor) > 0) {
+		List<Parcela> aAbater = abertas;
+		if (novo.contaId() != null) {
+			aAbater = abertas.stream().filter(p -> p.getConta().getId().equals(novo.contaId())).toList();
+			if (aAbater.isEmpty()) {
+				throw new RegraDeNegocioException(contas.findById(novo.contaId())
+						.filter(c -> c.getClienteId().equals(clienteId))
+						.map(c -> "Esta compra já está paga ou foi cancelada.")
+						.orElse("Esta compra não é desta cliente."));
+			}
+			BigDecimal faltaNaCompra = Dinheiro.somar(aAbater.stream().map(p -> saldo(p, pago)).toList());
+			if (valor.compareTo(faltaNaCompra) > 0) {
+				throw new RegraDeNegocioException("O valor (%s) é maior que o que falta pagar nesta compra (%s)."
+						.formatted(Dinheiro.formatar(valor), Dinheiro.formatar(faltaNaCompra)));
+			}
+		} else if (valor.compareTo(saldoDevedor) > 0) {
 			throw new RegraDeNegocioException("O valor (%s) é maior que o saldo devedor da cliente (%s)."
 					.formatted(Dinheiro.formatar(valor), Dinheiro.formatar(saldoDevedor)));
 		}
@@ -213,7 +228,7 @@ public class CrediarioService {
 
 		List<Abatimento> abatimentos = new ArrayList<>();
 		BigDecimal restante = valor;
-		for (Parcela parcela : abertas) {
+		for (Parcela parcela : aAbater) {
 			if (restante.signum() == 0) {
 				break;
 			}

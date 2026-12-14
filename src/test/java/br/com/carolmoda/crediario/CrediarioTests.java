@@ -207,6 +207,54 @@ class CrediarioTests extends TesteDeApi {
 	}
 
 	@Test
+	void clienteEscolheACompraQueEstaPagando() throws Exception {
+		long contaA = venderNoCrediario(maria, "200", "{\"parcelas\": 2}");
+		long contaB = venderNoCrediario(maria, "90", "{\"parcelas\": 1, \"primeiroVencimento\": \"%s\"}"
+				.formatted(hoje.plusDays(20)));
+		mudarVencimento(contaA, 1, hoje.minusDays(10));
+
+		// A parcela da compra A está vencida, mas a cliente quer quitar a compra B.
+		receber(maria, "{\"valor\": 90, \"forma\": \"DINHEIRO\", \"contaId\": %d}".formatted(contaB))
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.abatimentos.length()").value(1))
+				.andExpect(jsonPath("$.abatimentos[0].contaId").value(contaB))
+				.andExpect(jsonPath("$.abatimentos[0].valor").value(90.00))
+				.andExpect(jsonPath("$.saldoDevedor").value(200.00));
+		extrato(maria)
+				.andExpect(jsonPath("$.contas[?(@.id==%d)].situacao".formatted(contaB)).value("QUITADA"))
+				.andExpect(jsonPath("$.contas[?(@.id==%d)].saldo".formatted(contaA)).value(200.00));
+
+		// Dentro da compra escolhida, abate da parcela mais antiga para a mais nova.
+		receber(maria, "{\"valor\": 150, \"forma\": \"PIX_CNPJ\", \"contaId\": %d}".formatted(contaA))
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.abatimentos[0].numeroDaParcela").value(1))
+				.andExpect(jsonPath("$.abatimentos[0].valor").value(100.00))
+				.andExpect(jsonPath("$.abatimentos[1].numeroDaParcela").value(2))
+				.andExpect(jsonPath("$.abatimentos[1].valor").value(50.00));
+	}
+
+	@Test
+	void naoRecebeMaisQueOQueFaltaNaCompraNemDeCompraDeOutraCliente() throws Exception {
+		long contaA = venderNoCrediario(maria, "200", "{\"parcelas\": 2}");
+		venderNoCrediario(maria, "90", "{\"parcelas\": 1}");
+		long joana = cadastrarCliente("Joana Silva", "79993334444");
+		long contaDaJoana = venderNoCrediario(joana, "50", "{\"parcelas\": 1}");
+
+		receber(maria, "{\"valor\": 250, \"forma\": \"PIX_CNPJ\", \"contaId\": %d}".formatted(contaA))
+				.andExpect(status().isUnprocessableContent())
+				.andExpect(jsonPath("$.mensagem")
+						.value("O valor (R$ 250,00) é maior que o que falta pagar nesta compra (R$ 200,00)."));
+		receber(maria, "{\"valor\": 10, \"forma\": \"PIX_CNPJ\", \"contaId\": %d}".formatted(contaDaJoana))
+				.andExpect(status().isUnprocessableContent())
+				.andExpect(jsonPath("$.mensagem").value("Esta compra não é desta cliente."));
+		receber(maria, "{\"valor\": 200, \"forma\": \"PIX_CNPJ\", \"contaId\": %d}".formatted(contaA))
+				.andExpect(status().isCreated());
+		receber(maria, "{\"valor\": 10, \"forma\": \"PIX_CNPJ\", \"contaId\": %d}".formatted(contaA))
+				.andExpect(status().isUnprocessableContent())
+				.andExpect(jsonPath("$.mensagem").value("Esta compra já está paga ou foi cancelada."));
+	}
+
+	@Test
 	void caixaSeparaVendasERecebimentosEmCadaForma() throws Exception {
 		venderNoCrediario(maria, "200", "{\"parcelas\": 2}");
 		enviar("/api/vendas", """
