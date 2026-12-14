@@ -16,6 +16,8 @@ public interface ClienteRepository extends JpaRepository<Cliente, Long> {
 
 	List<Cliente> findByFamiliaIdOrderByNomeBusca(Long familiaId);
 
+	long countByAtivoTrue();
+
 	boolean existsByCpfAndIdNot(String cpf, Long id);
 
 	/**

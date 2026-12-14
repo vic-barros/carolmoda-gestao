@@ -22,6 +22,7 @@ import { extratoDaCliente, obterFamilia, simularCrediario, type ParcelaSimulada 
 import { registrarVenda, vendasDeHoje, type NovaVenda, type VendasDoDia } from '../api/vendas';
 import { BuscaDeCliente } from '../componentes/BuscaDeCliente';
 import { Cabecalho } from '../componentes/Cabecalho';
+import { FormularioDeCliente } from '../componentes/FormularioDeCliente';
 import { CampoDinheiro } from '../componentes/CampoDinheiro';
 import { ErroDoCampo, MensagemDeAviso, MensagemDeErro } from '../componentes/Mensagens';
 import { centavos, data, hora, lerValor, numeroBr, reais, telefone } from '../util/formato';
@@ -67,6 +68,8 @@ export function LancarVenda() {
   const [descricao, setDescricao] = useState('');
   const [cliente, setCliente] = useState<ClienteResumo | null>(null);
   const [infoCliente, setInfoCliente] = useState<InfoDaCliente | null>(null);
+  /** Nome digitado quando a usuária escolhe "Cadastrar nova cliente"; null fora do cadastro. */
+  const [novaCliente, setNovaCliente] = useState<string | null>(null);
   const [linhas, setLinhas] = useState<LinhaDePagamento[]>([novaLinha('DINHEIRO')]);
   const [recebido, setRecebido] = useState('');
   const [parcelas, setParcelas] = useState(1);
@@ -164,6 +167,7 @@ export function LancarVenda() {
     setTotal('');
     setDescricao('');
     setCliente(null);
+    setNovaCliente(null);
     setLinhas([novaLinha('DINHEIRO')]);
     setRecebido('');
     setParcelas(1);
@@ -298,8 +302,19 @@ export function LancarVenda() {
                     Trocar
                   </button>
                 </div>
+              ) : novaCliente !== null ? (
+                <div className="venda-nova-cliente">
+                  <FormularioDeCliente
+                    nomeInicial={novaCliente}
+                    aoCancelar={() => setNovaCliente(null)}
+                    aoSalvar={(c) => {
+                      setNovaCliente(null);
+                      setCliente(c);
+                    }}
+                  />
+                </div>
               ) : (
-                <BuscaDeCliente id="cliente" aoEscolher={setCliente} />
+                <BuscaDeCliente id="cliente" aoEscolher={setCliente} aoCadastrar={setNovaCliente} />
               )}
               <ErroDoCampo id="cliente" erro={erros.cliente} />
             </div>

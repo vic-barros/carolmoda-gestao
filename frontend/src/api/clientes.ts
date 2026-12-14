@@ -25,3 +25,38 @@ export function buscarClientes(busca: string, tamanho = 8): Promise<Pagina<Clien
   const parametros = new URLSearchParams({ busca, tamanho: String(tamanho) });
   return api.get<Pagina<ClienteResumo>>('/api/clientes?' + parametros);
 }
+
+export interface ClienteNaLista {
+  cliente: ClienteResumo;
+  familia: string | null;
+  saldoDevedor: number;
+  totalVencido: number;
+}
+
+export interface ListaDeClientes {
+  ativas: number;
+  comSaldo: number;
+  clientes: Pagina<ClienteNaLista>;
+}
+
+/** O que a tela manda para cadastrar ou alterar (FormularioDaCliente no backend). */
+export interface FormularioDaCliente {
+  nome: string;
+  telefone: string;
+  cpf?: string;
+  endereco?: string;
+  observacoes?: string;
+}
+
+export function listarClientes(busca: string, incluirInativas: boolean, pagina: number, tamanho = 20): Promise<ListaDeClientes> {
+  const parametros = new URLSearchParams({ busca, incluirInativas: String(incluirInativas), pagina: String(pagina), tamanho: String(tamanho) });
+  return api.get<ListaDeClientes>('/api/clientes/lista?' + parametros);
+}
+
+export function cadastrarCliente(dados: FormularioDaCliente): Promise<ClienteResumo> {
+  return api.post<ClienteResumo>('/api/clientes', dados);
+}
+
+export function alterarCliente(id: number, dados: FormularioDaCliente): Promise<ClienteResumo> {
+  return api.put<ClienteResumo>(`/api/clientes/${id}`, dados);
+}

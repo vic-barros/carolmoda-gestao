@@ -1,0 +1,21 @@
+.form-cliente {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.form-cliente h2 {
+  font-size: 17px;
+}
+
+.form-cliente textarea {
+  resize: vertical;
+}
+
+.form-cliente-botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: flex-end;
+}

@@ -69,3 +69,34 @@ export function data(isoData: string): string {
 export function dataHora(dataHora: string): string {
   return `${data(dataHora)} ${hora(dataHora)}`;
 }
+
+/** "12345678901" → "123.456.789-01" */
+export function cpf(digitos: string | null | undefined): string {
+  if (!digitos) return '';
+  const d = digitos.replace(/\D/g, '');
+  return d.length === 11 ? `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6, 9)}-${d.slice(9)}` : digitos;
+}
+
+/** CPF com o começo e o fim escondidos, para listas: "•••.456.789-••" */
+export function cpfParcial(digitos: string | null | undefined): string {
+  if (!digitos || digitos.length !== 11) return '—';
+  return `•••.${digitos.slice(3, 6)}.${digitos.slice(6, 9)}-••`;
+}
+
+/** Vai pondo a máscara enquanto a usuária digita o telefone: "(79) 99812-4411". */
+export function mascararTelefone(texto: string): string {
+  const d = texto.replace(/\D/g, '').slice(0, 11);
+  if (d.length <= 2) return d.length ? `(${d}` : '';
+  if (d.length <= 6) return `(${d.slice(0, 2)}) ${d.slice(2)}`;
+  if (d.length <= 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+  return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+}
+
+/** Vai pondo a máscara enquanto a usuária digita o CPF: "123.456.789-01". */
+export function mascararCpf(texto: string): string {
+  const d = texto.replace(/\D/g, '').slice(0, 11);
+  if (d.length <= 3) return d;
+  if (d.length <= 6) return `${d.slice(0, 3)}.${d.slice(3)}`;
+  if (d.length <= 9) return `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6)}`;
+  return `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6, 9)}-${d.slice(9)}`;
+}
