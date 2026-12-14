@@ -1,6 +1,7 @@
 package br.com.carolmoda.caixa.service;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -18,6 +19,7 @@ import br.com.carolmoda.caixa.dto.FechamentoDeCaixa;
 import br.com.carolmoda.caixa.dto.FormaDePagamento;
 import br.com.carolmoda.caixa.dto.LancamentoDoCaixa;
 import br.com.carolmoda.caixa.dto.MovimentoDeCaixaResumo;
+import br.com.carolmoda.caixa.dto.SangriasESuprimentos;
 import br.com.carolmoda.caixa.dto.SessaoDeCaixaResumo;
 import br.com.carolmoda.caixa.dto.TipoDeLancamento;
 import br.com.carolmoda.caixa.dto.TotalPorForma;
@@ -84,6 +86,26 @@ public class CaixaService {
 		SessaoCaixa sessao = sessoes.findById(sessaoId)
 				.orElseThrow(() -> new RecursoNaoEncontradoException("Caixa não encontrado."));
 		return apurar(sessao).esperadoPorDestino().get(DestinoDoDinheiro.GAVETA);
+	}
+
+	/** Sangrias e suprimentos de um período, para o movimento financeiro (RF32). Inclui os dois dias. */
+	@Transactional(readOnly = true)
+	public SangriasESuprimentos sangriasESuprimentos(LocalDate de, LocalDate ate) {
+		long qtdSangrias = 0;
+		long qtdSuprimentos = 0;
+		BigDecimal sangrias = Dinheiro.ZERO;
+		BigDecimal suprimentos = Dinheiro.ZERO;
+		for (MovimentoCaixaRepository.PorTipo t : movimentos.totaisPorTipo(de.atStartOfDay(), ate.plusDays(1).atStartOfDay())) {
+			if (TipoDeMovimento.SANGRIA.name().equals(t.getTipo())) {
+				qtdSangrias = t.getQuantidade();
+				sangrias = Dinheiro.normalizar(t.getValor());
+			}
+			else {
+				qtdSuprimentos = t.getQuantidade();
+				suprimentos = Dinheiro.normalizar(t.getValor());
+			}
+		}
+		return new SangriasESuprimentos(qtdSangrias, sangrias, qtdSuprimentos, suprimentos);
 	}
 
 	public SessaoDeCaixaResumo abrir(BigDecimal trocoInicial) {
