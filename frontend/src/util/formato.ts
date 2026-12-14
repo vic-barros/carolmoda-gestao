@@ -49,3 +49,23 @@ export function dataCurta(dataHora: string): string {
 export function ehHoje(dataHora: string): boolean {
   return new Date(dataHora).toDateString() === new Date().toDateString();
 }
+
+/** "79998124411" → "(79) 99812-4411" */
+export function telefone(digitos: string | null | undefined): string {
+  if (!digitos) return '';
+  const d = digitos.replace(/\D/g, '');
+  if (d.length === 11) return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+  if (d.length === 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+  return digitos;
+}
+
+/** "2027-01-12" (LocalDate) → "12/01/2027" */
+export function data(isoData: string): string {
+  const [a, m, d] = isoData.substring(0, 10).split('-');
+  return `${d}/${m}/${a}`;
+}
+
+/** "2026-12-14T16:42:00" → "14/12/2026 16:42" */
+export function dataHora(dataHora: string): string {
+  return `${data(dataHora)} ${hora(dataHora)}`;
+}

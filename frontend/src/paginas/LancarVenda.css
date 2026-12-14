@@ -1,0 +1,299 @@
+.venda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  align-items: flex-start;
+}
+
+.venda-form {
+  flex: 3 1 620px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.venda h2 {
+  font-size: 17px;
+}
+
+.opcional {
+  font-weight: 400;
+  color: var(--texto-suave);
+}
+
+.venda-dados {
+  padding: 20px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.venda-descricao {
+  min-height: 52px;
+}
+
+.venda-cliente {
+  grid-column: 1 / -1;
+}
+
+.venda-cliente-escolhida {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid var(--borda-campo);
+  border-radius: 8px;
+  padding: 8px 12px;
+  background: #ffffff;
+}
+
+.venda-cliente-escolhida > div {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.venda-cliente-vencido {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--vermelho);
+}
+
+.botao-pequeno {
+  height: 36px;
+  font-size: 13px;
+  padding: 0 12px;
+}
+
+.venda-pagamento,
+.venda-crediario {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.venda-pagamento-titulo {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.venda-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.venda-status-ok {
+  color: var(--verde);
+}
+
+.venda-status-erro {
+  color: var(--vermelho);
+}
+
+.venda-linha-grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.venda-linha,
+.venda-sublinha {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 44px;
+  gap: 10px;
+  align-items: start;
+}
+
+.venda-sublinha {
+  align-items: center;
+  padding-left: 12px;
+}
+
+.venda-sublinha .rotulo {
+  font-weight: 500;
+}
+
+.venda-forma {
+  position: relative;
+}
+
+.venda-forma svg {
+  position: absolute;
+  left: 12px;
+  top: 13px;
+  color: var(--texto-2);
+  pointer-events: none;
+}
+
+.venda-forma .campo {
+  padding-left: 40px;
+}
+
+select.campo {
+  cursor: pointer;
+}
+
+.venda-remover {
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--borda);
+  background: var(--cartao);
+  border-radius: 8px;
+  color: var(--texto-suave);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.venda-remover:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.venda-troco {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--amarelo-fundo);
+  color: var(--amarelo);
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-weight: 600;
+}
+
+.venda-troco strong {
+  font-size: 20px;
+}
+
+.venda-adicionar {
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px dashed #bfae92;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--marrom);
+  padding: 8px 12px;
+  min-height: 36px;
+  cursor: pointer;
+}
+
+.venda-crediario-campos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  align-items: flex-end;
+}
+
+.venda-crediario-campos p {
+  margin: 0 0 12px;
+}
+
+.venda-vencimento {
+  width: 200px;
+}
+
+.venda-parcelas {
+  border: 1px solid var(--borda-suave);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.venda-botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: flex-end;
+}
+
+.venda-hoje {
+  flex: 1 1 320px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.venda-hoje-titulo {
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.venda-hoje ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 560px;
+  overflow-y: auto;
+}
+
+.venda-hoje-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 18px;
+  border-top: 1px solid var(--borda-suave);
+  color: var(--texto);
+  text-decoration: none;
+}
+
+.venda-hoje-item:hover {
+  background: var(--cartao-suave);
+  color: var(--texto);
+}
+
+.venda-hoje-item > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.venda-hoje-desc {
+  font-weight: 600;
+}
+
+.venda-hoje-valor {
+  align-items: flex-end;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.venda-cancelada {
+  text-decoration: line-through;
+  color: var(--texto-suave);
+}
+
+.venda-hoje-vazio {
+  margin: 0;
+  padding: 0 18px 16px;
+}
+
+.venda-hoje-rodape {
+  padding: 12px 18px;
+  border-top: 1px solid var(--borda-suave);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+@media (max-width: 760px) {
+  .venda-dados {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

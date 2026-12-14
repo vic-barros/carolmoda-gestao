@@ -1,0 +1,18 @@
+.comprovante {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  align-items: flex-start;
+}
+
+.comprovante-acoes {
+  flex: 0 1 320px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.comprovante-acoes p {
+  margin: 0;
+}
