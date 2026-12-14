@@ -87,3 +87,10 @@
   text-decoration: none;
   margin-bottom: 6px;
 }
+
+/* No topo das telas, o botão Lembrar tem a altura dos outros botões. */
+.cabecalho-acoes .botao-lembrar {
+  height: 44px;
+  font-size: 14px;
+  padding: 0 16px;
+}

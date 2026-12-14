@@ -105,3 +105,9 @@ export function mascararCpf(texto: string): string {
 export function mesEAno(dataHora: string): string {
   return new Date(dataHora).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
 }
+
+/** Agora no horário local, no formato que o backend usa ("2026-12-14T20:55:03"). */
+export function agoraLocal(): string {
+  const agora = new Date();
+  return new Date(agora.getTime() - agora.getTimezoneOffset() * 60000).toISOString().substring(0, 19);
+}
