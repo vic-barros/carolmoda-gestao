@@ -207,6 +207,21 @@ class CrediarioTests extends TesteDeApi {
 	}
 
 	@Test
+	void caixaSeparaVendasERecebimentosEmCadaForma() throws Exception {
+		venderNoCrediario(maria, "200", "{\"parcelas\": 2}");
+		enviar("/api/vendas", """
+				{"valorTotal": 70, "pagamentos": [{"forma": "PIX_CNPJ", "valor": 70}]}""").andExpect(status().isCreated());
+		receber(maria, "{\"valor\": 100, \"forma\": \"PIX_CNPJ\"}").andExpect(status().isCreated());
+
+		mvc.perform(get("/api/caixa/atual").session(sessao))
+				.andExpect(jsonPath("$.totaisPorForma[?(@.forma=='PIX_CNPJ')].vendas").value(70.00))
+				.andExpect(jsonPath("$.totaisPorForma[?(@.forma=='PIX_CNPJ')].recebimentos").value(100.00))
+				.andExpect(jsonPath("$.totaisPorForma[?(@.forma=='PIX_CNPJ')].valor").value(170.00))
+				.andExpect(jsonPath("$.totaisPorForma[?(@.forma=='CREDIARIO')].vendas").value(200.00))
+				.andExpect(jsonPath("$.totaisPorForma[?(@.forma=='CREDIARIO')].recebimentos").value(0.00));
+	}
+
+	@Test
 	void pagamentoParcialApareceNoExtrato() throws Exception {
 		long conta = venderNoCrediario(maria, "200", "{\"parcelas\": 2}");
 		mudarVencimento(conta, 1, hoje.minusDays(10));

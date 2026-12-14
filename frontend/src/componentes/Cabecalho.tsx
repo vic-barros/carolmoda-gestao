@@ -1,4 +1,4 @@
-import { Bell } from 'lucide-react';
+import { Bell, ChevronLeft } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 
@@ -8,13 +8,15 @@ const ATUALIZAR_A_CADA_MS = 5 * 60 * 1000;
 
 interface Props {
   titulo: string;
-  subtitulo?: string;
+  subtitulo?: ReactNode;
   /** Botões à direita, antes do sino. */
   acoes?: ReactNode;
+  /** Link "voltar" acima do título. */
+  voltar?: { para: string; texto: string };
 }
 
 /** Título da tela, ações e o sino com o contador do crediário (RF40), atualizado a cada 5 minutos. */
-export function Cabecalho({ titulo, subtitulo, acoes }: Props) {
+export function Cabecalho({ titulo, subtitulo, acoes, voltar }: Props) {
   const [contador, setContador] = useState<ContadorDeAvisos | null>(null);
 
   useEffect(() => {
@@ -28,6 +30,12 @@ export function Cabecalho({ titulo, subtitulo, acoes }: Props) {
   return (
     <header className="cabecalho">
       <div>
+        {voltar && (
+          <Link to={voltar.para} className="voltar">
+            <ChevronLeft size={16} aria-hidden="true" />
+            {voltar.texto}
+          </Link>
+        )}
         <h1>{titulo}</h1>
         {subtitulo && <p>{subtitulo}</p>}
       </div>
