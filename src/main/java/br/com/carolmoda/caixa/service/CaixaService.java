@@ -166,8 +166,8 @@ public class CaixaService {
 	/** Tudo o que entrou e saiu numa sessão, já somado. */
 	private record Apuracao(List<MovimentoCaixa> movimentos, BigDecimal suprimentos, BigDecimal sangrias,
 			BigDecimal totalVendas, BigDecimal vendasNoCrediario, BigDecimal recebidoCrediario,
-			Map<FormaDePagamento, BigDecimal> porForma,
-			Map<DestinoDoDinheiro, BigDecimal> esperadoPorDestino) {
+			Map<FormaDePagamento, BigDecimal> vendasPorForma, Map<FormaDePagamento, BigDecimal> recebidoPorForma,
+			Map<FormaDePagamento, BigDecimal> porForma, Map<DestinoDoDinheiro, BigDecimal> esperadoPorDestino) {
 	}
 
 	private Apuracao apurar(SessaoCaixa sessao) {
@@ -185,11 +185,14 @@ public class CaixaService {
 		BigDecimal recebidoCrediario = Dinheiro.somar(lancamentos.stream()
 				.filter(l -> l.tipo() == TipoDeLancamento.RECEBIMENTO_CREDIARIO).map(LancamentoDoCaixa::valor).toList());
 
-		Map<FormaDePagamento, BigDecimal> porForma = new EnumMap<>(FormaDePagamento.class);
-		for (FormaDePagamento forma : FormaDePagamento.values()) {
-			porForma.put(forma, Dinheiro.ZERO);
-		}
-		lancamentos.forEach(l -> porForma.merge(l.forma(), l.valor(), BigDecimal::add));
+		Map<FormaDePagamento, BigDecimal> vendasPorForma = zeradoPorForma();
+		Map<FormaDePagamento, BigDecimal> recebidoPorForma = zeradoPorForma();
+		Map<FormaDePagamento, BigDecimal> porForma = zeradoPorForma();
+		lancamentos.forEach(l -> {
+			var parcial = l.tipo() == TipoDeLancamento.VENDA ? vendasPorForma : recebidoPorForma;
+			parcial.merge(l.forma(), l.valor(), BigDecimal::add);
+			porForma.merge(l.forma(), l.valor(), BigDecimal::add);
+		});
 
 		Map<DestinoDoDinheiro, BigDecimal> porDestino = new EnumMap<>(DestinoDoDinheiro.class);
 		for (DestinoDoDinheiro destino : DestinoDoDinheiro.values()) {
@@ -203,8 +206,16 @@ public class CaixaService {
 		porDestino.merge(DestinoDoDinheiro.GAVETA, sessao.getTrocoInicial().add(suprimentos).subtract(sangrias),
 				BigDecimal::add);
 
-		return new Apuracao(lista, suprimentos, sangrias, totalVendas, vendasNoCrediario, recebidoCrediario, porForma,
-				porDestino);
+		return new Apuracao(lista, suprimentos, sangrias, totalVendas, vendasNoCrediario, recebidoCrediario,
+				vendasPorForma, recebidoPorForma, porForma, porDestino);
+	}
+
+	private static Map<FormaDePagamento, BigDecimal> zeradoPorForma() {
+		Map<FormaDePagamento, BigDecimal> mapa = new EnumMap<>(FormaDePagamento.class);
+		for (FormaDePagamento forma : FormaDePagamento.values()) {
+			mapa.put(forma, Dinheiro.ZERO);
+		}
+		return mapa;
 	}
 
 	private SessaoDeCaixaResumo resumo(SessaoCaixa sessao) {
@@ -215,7 +226,9 @@ public class CaixaService {
 		}
 
 		List<TotalPorForma> totaisPorForma = apuracao.porForma().entrySet().stream()
-				.map(e -> new TotalPorForma(e.getKey(), e.getKey().destino(), e.getValue())).toList();
+				.map(e -> new TotalPorForma(e.getKey(), e.getKey().destino(), apuracao.vendasPorForma().get(e.getKey()),
+						apuracao.recebidoPorForma().get(e.getKey()), e.getValue()))
+				.toList();
 		List<ConferenciaPorDestino> destinos = apuracao.esperadoPorDestino().entrySet().stream()
 				.map(e -> conferencia(e.getKey(), e.getValue(), conferidos.get(e.getKey()))).toList();
 

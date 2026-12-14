@@ -1,0 +1,51 @@
+/** Formatação no padrão brasileiro e leitura dos valores digitados pela usuária. */
+
+const REAIS = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+
+/** 1234.5 → "R$ 1.234,50" */
+export function reais(valor: number): string {
+  return REAIS.format(valor).replace(/ /g, ' ');
+}
+
+/** Valor com sinal, para diferenças: "+ R$ 5,00" ou "− R$ 5,00". */
+export function reaisComSinal(valor: number): string {
+  if (valor === 0) return reais(0);
+  return (valor > 0 ? '+ ' : '− ') + reais(Math.abs(valor));
+}
+
+/** 1234.5 → "1.234,50" (para mostrar dentro de um campo). */
+export function numeroBr(valor: number): string {
+  return valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+/**
+ * Lê um valor digitado: aceita "1.234,56", "1234,56", "1234.56", "R$ 50" e "50".
+ * Devolve null se não for um número válido.
+ */
+export function lerValor(texto: string): number | null {
+  let limpo = texto.replace(/R\$|\s/g, '');
+  if (limpo === '') return null;
+  if (limpo.includes(',')) {
+    limpo = limpo.replace(/\./g, '').replace(',', '.');
+  }
+  if (!/^\d+(\.\d{1,2})?$/.test(limpo)) return null;
+  return Number(limpo);
+}
+
+/** Soma e compara dinheiro em centavos, sem erro de arredondamento. */
+export function centavos(valor: number): number {
+  return Math.round(valor * 100);
+}
+
+/** As datas do backend vêm sem fuso ("2026-12-14T08:12:03"); o navegador lê no horário local. */
+export function hora(dataHora: string): string {
+  return new Date(dataHora).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+}
+
+export function dataCurta(dataHora: string): string {
+  return new Date(dataHora).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+}
+
+export function ehHoje(dataHora: string): boolean {
+  return new Date(dataHora).toDateString() === new Date().toDateString();
+}
