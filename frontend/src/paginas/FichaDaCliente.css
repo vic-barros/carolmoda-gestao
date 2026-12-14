@@ -1,0 +1,115 @@
+.ficha-familia {
+  height: 44px;
+  padding: 0 14px;
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.ficha-observacoes {
+  margin: 0;
+  font-size: 14px;
+  color: var(--texto-2);
+  background: var(--cartao-suave);
+  border: 1px dashed var(--borda);
+  border-radius: 8px;
+  padding: 10px 14px;
+}
+
+.ficha-editar {
+  max-width: 560px;
+}
+
+.ficha-vermelho {
+  color: #9e2229;
+}
+
+.ficha-secao {
+  font-size: 17px;
+  margin-top: 4px;
+}
+
+.ficha-compra {
+  overflow: hidden;
+}
+
+.ficha-compra h3,
+.ficha-compra-encerrada h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.ficha-compra-titulo,
+.ficha-compra-encerrada {
+  padding: 16px 20px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.ficha-compra-titulo > div,
+.ficha-compra-encerrada > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ficha-pagamentos {
+  overflow: hidden;
+}
+
+.ficha-vazio {
+  margin: 0;
+  padding: 0 20px 16px;
+}
+
+.ficha-sem-quebra {
+  white-space: nowrap;
+}
+
+.ficha-estornado td {
+  color: var(--texto-suave);
+}
+
+.ficha-abateu {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.ficha-estorno {
+  width: 100%;
+  min-width: 260px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border-radius: 8px;
+  background: var(--cartao-suave);
+  border: 1px solid var(--borda);
+}
+
+.ficha-estorno-botoes {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.botao-perigo {
+  background: var(--vermelho);
+  border-color: var(--vermelho);
+}
+
+.botao-perigo:hover {
+  background: #6f161c;
+}
+
+.ficha-rodape {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}

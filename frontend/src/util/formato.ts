@@ -100,3 +100,8 @@ export function mascararCpf(texto: string): string {
   if (d.length <= 9) return `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6)}`;
   return `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6, 9)}-${d.slice(9)}`;
 }
+
+/** "2024-03-10T…" → "março de 2024" */
+export function mesEAno(dataHora: string): string {
+  return new Date(dataHora).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+}

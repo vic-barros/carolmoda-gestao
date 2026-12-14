@@ -60,3 +60,11 @@ export function cadastrarCliente(dados: FormularioDaCliente): Promise<ClienteRes
 export function alterarCliente(id: number, dados: FormularioDaCliente): Promise<ClienteResumo> {
   return api.put<ClienteResumo>(`/api/clientes/${id}`, dados);
 }
+
+export function inativarCliente(id: number): Promise<void> {
+  return api.post<void>(`/api/clientes/${id}/inativar`);
+}
+
+export function reativarCliente(id: number): Promise<void> {
+  return api.post<void>(`/api/clientes/${id}/reativar`);
+}

@@ -74,10 +74,6 @@
   text-decoration: underline;
 }
 
-.chip-marrom {
-  background: var(--areia);
-  color: var(--marrom-escuro);
-}
 
 .clientes-sem-quebra {
   white-space: nowrap;

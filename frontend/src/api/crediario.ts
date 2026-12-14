@@ -1,3 +1,4 @@
+import type { FormaDePagamento } from './caixa';
 import { api } from './cliente';
 import type { ClienteResumo } from './clientes';
 
@@ -32,12 +33,37 @@ export interface ContaResumo {
   parcelas: ParcelaResumo[];
 }
 
-/** Só a parte do extrato que as telas usam por enquanto. */
+export interface AbatimentoResumo {
+  parcelaId: number;
+  contaId: number;
+  numeroDaParcela: number;
+  vencimento: string;
+  valor: number;
+}
+
+export interface RecebimentoResumo {
+  id: number;
+  clienteId: number;
+  recebidoEm: string;
+  recebidoPor: number;
+  valor: number;
+  forma: FormaDePagamento;
+  dinheiroRecebido: number | null;
+  troco: number | null;
+  observacao: string | null;
+  abatimentos: AbatimentoResumo[];
+  estornadoEm: string | null;
+  estornadoPor: number | null;
+  motivoEstorno: string | null;
+  saldoDevedor: number | null;
+}
+
 export interface ExtratoDaCliente {
   cliente: ClienteResumo;
   saldoDevedor: number;
   totalVencido: number;
   contas: ContaResumo[];
+  recebimentos: RecebimentoResumo[];
 }
 
 export interface FamiliaResumo {
@@ -59,4 +85,8 @@ export function extratoDaCliente(clienteId: number): Promise<ExtratoDaCliente> {
 
 export function obterFamilia(id: number): Promise<FamiliaResumo> {
   return api.get<FamiliaResumo>(`/api/crediario/familias/${id}`);
+}
+
+export function estornarRecebimento(id: number, motivo: string): Promise<RecebimentoResumo> {
+  return api.post<RecebimentoResumo>(`/api/crediario/recebimentos/${id}/estornar`, { motivo });
 }
