@@ -1,0 +1,41 @@
+.exportar {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.exportar h2 {
+  font-size: 17px;
+}
+
+.exportar p {
+  margin: 4px 0 0;
+}
+
+.exportar-atalhos {
+  flex-wrap: wrap;
+  align-self: flex-start;
+}
+
+.exportar-datas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-end;
+}
+
+.exportar-datas .campo-grupo {
+  width: 180px;
+}
+
+.exportar-botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.exportar-desabilitado {
+  pointer-events: none;
+  opacity: 0.5;
+}

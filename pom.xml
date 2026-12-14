@@ -73,6 +73,18 @@
             <scope>runtime</scope>
             <optional>true</optional>
         </dependency>
+        <!-- Exportação do movimento (RF32): Excel e PDF, bibliotecas leves e sem internet -->
+        <dependency>
+            <groupId>org.dhatim</groupId>
+            <artifactId>fastexcel</artifactId>
+            <version>0.20.4</version>
+        </dependency>
+        <dependency>
+            <groupId>com.github.librepdf</groupId>
+            <artifactId>openpdf</artifactId>
+            <!-- a 4.x exige Java 25; a 3.0.x roda no Java 21 -->
+            <version>3.0.8</version>
+        </dependency>
         <dependency>
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>

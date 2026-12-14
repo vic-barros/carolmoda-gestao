@@ -2,9 +2,12 @@ package br.com.carolmoda.crediario.service;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -12,10 +15,16 @@ import org.springframework.transaction.annotation.Transactional;
 import br.com.carolmoda.caixa.dto.FormaDePagamento;
 import br.com.carolmoda.crediario.dto.ContasAReceber;
 import br.com.carolmoda.crediario.dto.FaixaDeAtraso;
+import br.com.carolmoda.crediario.dto.PagamentoNoPeriodo;
 import br.com.carolmoda.crediario.dto.ParcelaEmAberto;
 import br.com.carolmoda.crediario.dto.RecebidoNoDia;
 import br.com.carolmoda.crediario.dto.RecebidoPorForma;
 import br.com.carolmoda.crediario.dto.SituacaoDaParcela;
+import br.com.carolmoda.crediario.model.Cliente;
+import br.com.carolmoda.crediario.model.EstornoRecebimento;
+import br.com.carolmoda.crediario.model.RecebimentoCrediario;
+import br.com.carolmoda.crediario.repository.ClienteRepository;
+import br.com.carolmoda.crediario.repository.EstornoRecebimentoRepository;
 import br.com.carolmoda.crediario.repository.RecebimentoCrediarioRepository;
 import br.com.carolmoda.shared.util.Dinheiro;
 import lombok.RequiredArgsConstructor;
@@ -29,6 +38,8 @@ import lombok.RequiredArgsConstructor;
 public class ConsultaDoCrediario {
 
 	private final RecebimentoCrediarioRepository recebimentos;
+	private final EstornoRecebimentoRepository estornos;
+	private final ClienteRepository clientes;
 	private final CrediarioService crediario;
 
 	/** Pagamentos de crediário que valem (sem os estornados), por dia. */
@@ -94,6 +105,42 @@ public class ConsultaDoCrediario {
 	private static List<RecebidoPorForma> converter(List<RecebimentoCrediarioRepository.PorForma> lista) {
 		return lista.stream().map(f -> new RecebidoPorForma(FormaDePagamento.valueOf(f.getForma()), f.getQuantidade(),
 				Dinheiro.normalizar(f.getValor()))).toList();
+	}
+
+
+	/** Cada pagamento de crediário recebido no período, estornado depois ou não (exportação do movimento). */
+	public List<PagamentoNoPeriodo> pagamentosDoPeriodo(LocalDate de, LocalDate ate) {
+		List<RecebimentoCrediario> lista = recebimentos
+				.findByRecebidoEmGreaterThanEqualAndRecebidoEmLessThanOrderByRecebidoEmAscIdAsc(de.atStartOfDay(),
+						ate.plusDays(1).atStartOfDay());
+		var estornados = estornos.findByRecebimentoIdIn(lista.stream().map(RecebimentoCrediario::getId).toList())
+				.stream().map(EstornoRecebimento::getRecebimentoId).collect(Collectors.toSet());
+		Map<Long, String> nomes = nomesDasClientes(lista.stream().map(RecebimentoCrediario::getClienteId).toList());
+		return lista.stream().map(r -> new PagamentoNoPeriodo(r.getId(), r.getRecebidoEm(), r.getClienteId(),
+				nomes.get(r.getClienteId()), r.getForma(), r.getValor(), r.getRecebidoPor(),
+				estornados.contains(r.getId()), null)).toList();
+	}
+
+	/** Cada estorno feito no período, pela data do estorno (exportação do movimento). */
+	public List<PagamentoNoPeriodo> estornosDoPeriodo(LocalDate de, LocalDate ate) {
+		List<EstornoRecebimento> lista = estornos
+				.findByEstornadoEmGreaterThanEqualAndEstornadoEmLessThanOrderByEstornadoEmAscIdAsc(de.atStartOfDay(),
+						ate.plusDays(1).atStartOfDay());
+		Map<Long, RecebimentoCrediario> porId = recebimentos
+				.findAllById(lista.stream().map(EstornoRecebimento::getRecebimentoId).toList()).stream()
+				.collect(Collectors.toMap(RecebimentoCrediario::getId, Function.identity()));
+		Map<Long, String> nomes = nomesDasClientes(porId.values().stream().map(RecebimentoCrediario::getClienteId).toList());
+		return lista.stream().map(e -> {
+			RecebimentoCrediario r = porId.get(e.getRecebimentoId());
+			return new PagamentoNoPeriodo(r.getId(), e.getEstornadoEm(), r.getClienteId(), nomes.get(r.getClienteId()),
+					r.getForma(), r.getValor(), e.getEstornadoPor(), false, e.getMotivo());
+		}).toList();
+	}
+
+	/** Nome de cada cliente pelo id. */
+	public Map<Long, String> nomesDasClientes(Collection<Long> ids) {
+		return clientes.findAllById(ids.stream().distinct().toList()).stream()
+				.collect(Collectors.toMap(Cliente::getId, Cliente::getNome));
 	}
 
 }

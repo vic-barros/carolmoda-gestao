@@ -20,6 +20,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.hamcrest.Matchers.startsWith;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 
 class RelatoriosTests extends TesteDeApi {
 
@@ -64,6 +67,82 @@ class RelatoriosTests extends TesteDeApi {
 		em.flush();
 		jdbc.update("update venda set registrada_em = ? where id = ?", data.atTime(12, 0), venda);
 		em.clear();
+	}
+
+	@Test
+	void movimentoDetalhadoSeparaOsDiasEListaCadaLancamento() throws Exception {
+		long maria = cliente("Maria das Dores", "79998124410");
+		moverVenda(vender("200", "DEBITO"), hoje.minusDays(1));
+		enviar("/api/vendas", """
+				{"valorTotal": 150, "descricao": "2 blusas", "clienteId": %d, "dinheiroRecebido": 100,
+				 "pagamentos": [{"forma": "DINHEIRO", "valor": 50}, {"forma": "CREDIARIO", "valor": 100}],
+				 "crediario": {"parcelas": 2}}""".formatted(maria)).andExpect(status().isCreated());
+		long cancelada = vender("30", "PIX_CNPJ");
+		enviar("/api/vendas/%d/cancelar".formatted(cancelada), "{\"motivo\": \"Teste\"}").andExpect(status().isOk());
+		long recebimento = id(enviar("/api/crediario/clientes/%d/recebimentos".formatted(maria),
+				"{\"valor\": 40, \"forma\": \"PIX_CNPJ\"}").andExpect(status().isCreated()), "$.id");
+		enviar("/api/crediario/recebimentos/%d/estornar".formatted(recebimento), "{\"motivo\": \"Lançado em dobro\"}")
+				.andExpect(status().isOk());
+		enviar("/api/caixa/sangria", "{\"valor\": 20, \"motivo\": \"Depósito\"}").andExpect(status().isOk());
+
+		mvc.perform(get("/api/relatorios/movimento/detalhado").param("de", hoje.minusDays(3).toString())
+				.param("ate", hoje.toString()).session(sessao))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.dias.length()").value(2))
+				.andExpect(jsonPath("$.dias[0].data").value(hoje.minusDays(1).toString()))
+				.andExpect(jsonPath("$.dias[0].lancamentos.length()").value(1))
+				.andExpect(jsonPath("$.dias[0].resumo.totalEntradas").value(200.00))
+				.andExpect(jsonPath("$.dias[1].lancamentos.length()").value(6))
+				// venda de 150: 50 em dinheiro (entrada, com troco) e 100 a prazo
+				.andExpect(jsonPath("$.dias[1].lancamentos[0].detalhe").value("Maria das Dores · 2 blusas"))
+				.andExpect(jsonPath("$.dias[1].lancamentos[0].entrada").value(50.00))
+				.andExpect(jsonPath("$.dias[1].lancamentos[0].observacao").value("Recebeu R$ 100,00, troco R$ 50,00"))
+				.andExpect(jsonPath("$.dias[1].lancamentos[1].aPrazo").value(100.00))
+				.andExpect(jsonPath("$.dias[1].lancamentos[1].entrada").doesNotExist())
+				// venda cancelada aparece, mas não conta
+				.andExpect(jsonPath("$.dias[1].lancamentos[2].entrada").doesNotExist())
+				.andExpect(jsonPath("$.dias[1].lancamentos[2].observacao", startsWith("Venda de R$ 30,00 cancelada às")))
+				.andExpect(jsonPath("$.dias[1].lancamentos[3].tipo").value("Pagamento de crediário"))
+				.andExpect(jsonPath("$.dias[1].lancamentos[3].observacao").value("Estornado depois"))
+				.andExpect(jsonPath("$.dias[1].lancamentos[4].tipo").value("Estorno de pagamento"))
+				.andExpect(jsonPath("$.dias[1].lancamentos[4].saida").value(40.00))
+				.andExpect(jsonPath("$.dias[1].lancamentos[4].observacao").value("Lançado em dobro"))
+				.andExpect(jsonPath("$.dias[1].lancamentos[5].tipo").value("Sangria"))
+				.andExpect(jsonPath("$.dias[1].lancamentos[5].por").value("Usuária de Teste"))
+				// o dia de hoje: entrou 50 + 40, saiu 40 + 20
+				.andExpect(jsonPath("$.dias[1].resumo.totalEntradas").value(90.00))
+				.andExpect(jsonPath("$.dias[1].resumo.totalSaidas").value(60.00))
+				.andExpect(jsonPath("$.periodo.totalEntradas").value(290.00))
+				.andExpect(jsonPath("$.periodo.vendidoNoCrediario").value(100.00));
+	}
+
+	@Test
+	void exportaOMovimentoEmPdfEExcel() throws Exception {
+		vender("80", "DINHEIRO");
+		var pdf = mvc.perform(get("/api/relatorios/movimento.pdf").param("de", hoje.toString())
+				.param("ate", hoje.toString()).session(sessao))
+				.andExpect(status().isOk())
+				.andExpect(content().contentType("application/pdf"))
+				.andExpect(header().string("Content-Disposition",
+						"inline; filename=\"movimento-%s.pdf\"".formatted(hoje)))
+				.andReturn().getResponse().getContentAsByteArray();
+		org.assertj.core.api.Assertions.assertThat(new String(pdf, 0, 5)).isEqualTo("%PDF-");
+
+		var excel = mvc.perform(get("/api/relatorios/movimento.xlsx").param("de", hoje.minusDays(6).toString())
+				.param("ate", hoje.toString()).session(sessao))
+				.andExpect(status().isOk())
+				.andExpect(header().string("Content-Disposition",
+						"attachment; filename=\"movimento-%s-a-%s.xlsx\"".formatted(hoje.minusDays(6), hoje)))
+				.andReturn().getResponse().getContentAsByteArray();
+		org.assertj.core.api.Assertions.assertThat(new String(excel, 0, 2)).isEqualTo("PK");
+
+		// período sem nada também gera o arquivo, dizendo que não houve lançamentos
+		mvc.perform(get("/api/relatorios/movimento.pdf").param("de", hoje.minusDays(30).toString())
+				.param("ate", hoje.minusDays(20).toString()).session(sessao))
+				.andExpect(status().isOk());
+		mvc.perform(get("/api/relatorios/movimento.pdf").param("de", hoje.toString())
+				.param("ate", hoje.minusDays(1).toString()).session(sessao))
+				.andExpect(status().isUnprocessableContent());
 	}
 
 	@Test

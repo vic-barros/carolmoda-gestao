@@ -3,6 +3,10 @@ package br.com.carolmoda.relatorios.controller;
 import java.time.LocalDate;
 
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -12,9 +16,11 @@ import br.com.carolmoda.crediario.dto.ContasAReceber;
 import br.com.carolmoda.relatorios.dto.AnoDeVendas;
 import br.com.carolmoda.relatorios.dto.DiaDeVendas;
 import br.com.carolmoda.relatorios.dto.MesDeVendas;
+import br.com.carolmoda.relatorios.dto.MovimentoDetalhado;
 import br.com.carolmoda.relatorios.dto.MovimentoFinanceiro;
 import br.com.carolmoda.relatorios.dto.RelatorioDeVendas;
 import br.com.carolmoda.relatorios.service.DashboardService;
+import br.com.carolmoda.relatorios.service.ExportacaoDoMovimento;
 import br.com.carolmoda.relatorios.service.RelatorioService;
 import lombok.RequiredArgsConstructor;
 
@@ -23,8 +29,12 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 class RelatorioController {
 
+	private static final MediaType EXCEL = MediaType
+			.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+
 	private final DashboardService dashboard;
 	private final RelatorioService relatorios;
+	private final ExportacaoDoMovimento exportacao;
 
 	/** Tela inicial: o dia ({@code ?data=2026-12-12}; sem a data, hoje) (RF58). */
 	@GetMapping("/dashboard/dia")
@@ -60,6 +70,34 @@ class RelatorioController {
 	}
 
 	/** Contas a receber do crediário hoje (RF33). */
+	/** Movimento separado por dia, com cada lançamento e o total do período. */
+	@GetMapping("/movimento/detalhado")
+	MovimentoDetalhado movimentoDetalhado(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate de,
+			@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate ate) {
+		return relatorios.movimentoDetalhado(de, ate);
+	}
+
+	/** O movimento em PDF. Abre no navegador (inline), de onde dá para imprimir ou salvar. */
+	@GetMapping("/movimento.pdf")
+	ResponseEntity<byte[]> movimentoEmPdf(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate de,
+			@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate ate) {
+		return arquivo(exportacao.pdf(relatorios.movimentoDetalhado(de, ate)), MediaType.APPLICATION_PDF,
+				ContentDisposition.inline().filename(ExportacaoDoMovimento.nomeDoArquivo(de, ate, "pdf")).build());
+	}
+
+	/** O movimento em Excel: aba com o resumo por dia e aba com cada lançamento. */
+	@GetMapping("/movimento.xlsx")
+	ResponseEntity<byte[]> movimentoEmExcel(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate de,
+			@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate ate) {
+		return arquivo(exportacao.excel(relatorios.movimentoDetalhado(de, ate)), EXCEL,
+				ContentDisposition.attachment().filename(ExportacaoDoMovimento.nomeDoArquivo(de, ate, "xlsx")).build());
+	}
+
+	private static ResponseEntity<byte[]> arquivo(byte[] conteudo, MediaType tipo, ContentDisposition disposicao) {
+		return ResponseEntity.ok().contentType(tipo).header(HttpHeaders.CONTENT_DISPOSITION, disposicao.toString())
+				.body(conteudo);
+	}
+
 	@GetMapping("/contas-a-receber")
 	ContasAReceber contasAReceber() {
 		return relatorios.contasAReceber();
