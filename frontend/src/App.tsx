@@ -10,6 +10,8 @@ import { FichaDaCliente } from './paginas/FichaDaCliente';
 import { LancarVenda } from './paginas/LancarVenda';
 import { Login } from './paginas/Login';
 import { NaoEncontrada } from './paginas/NaoEncontrada';
+import { ReceberPagamento } from './paginas/ReceberPagamento';
+import { ReciboPagamento } from './paginas/ReciboPagamento';
 import { Relatorios } from './paginas/Relatorios';
 import { SessaoProvider } from './sessao/Sessao';
 
@@ -27,7 +29,8 @@ const rotas = createBrowserRouter([
       { path: '/crediario', element: <EmConstrucao titulo="Crediário" /> },
       { path: '/clientes', element: <Clientes /> },
       { path: '/clientes/:id', element: <FichaDaCliente /> },
-      { path: '/clientes/:id/receber', element: <EmConstrucao titulo="Receber pagamento" /> },
+      { path: '/clientes/:id/receber', element: <ReceberPagamento /> },
+      { path: '/recebimentos/:id', element: <ReciboPagamento /> },
       { path: '/familias', element: <EmConstrucao titulo="Famílias" /> },
       { path: '/relatorios', element: <Relatorios /> },
       { path: '/configuracoes', element: <EmConstrucao titulo="Configurações" /> },

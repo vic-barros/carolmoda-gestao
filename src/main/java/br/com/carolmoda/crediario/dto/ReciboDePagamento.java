@@ -17,7 +17,8 @@ import br.com.carolmoda.infra.dto.DadosDaLoja;
  * @param estornado            o pagamento foi estornado depois: o recibo sai marcado como estornado
  * @param linkWhatsApp         {@code null} se a cliente não tem telefone
  */
-public record ReciboDePagamento(DadosDaLoja loja, Long numero, LocalDateTime data, String recebidoPor, String cliente,
+public record ReciboDePagamento(DadosDaLoja loja, Long numero, LocalDateTime data, String recebidoPor, Long clienteId,
+		String cliente,
 		BigDecimal valor, FormaDePagamento forma, BigDecimal dinheiroRecebido, BigDecimal troco,
 		List<AbatimentoDoRecibo> abatimentos, LocalDate emitidoEm, BigDecimal saldoDevedor,
 		LocalDate proximoVencimento, BigDecimal valorDoProximoVencimento, boolean estornado, String textoWhatsApp,

@@ -1,5 +1,6 @@
 import type { FormaDePagamento } from './caixa';
 import { api } from './cliente';
+import type { DadosDaLoja } from './vendas';
 import type { ClienteResumo } from './clientes';
 
 export type SituacaoDaParcela = 'PAGA' | 'VENCIDA' | 'VENCE_HOJE' | 'A_VENCER' | 'CANCELADA';
@@ -89,4 +90,42 @@ export function obterFamilia(id: number): Promise<FamiliaResumo> {
 
 export function estornarRecebimento(id: number, motivo: string): Promise<RecebimentoResumo> {
   return api.post<RecebimentoResumo>(`/api/crediario/recebimentos/${id}/estornar`, { motivo });
+}
+
+export interface NovoRecebimento {
+  valor: number;
+  forma: FormaDePagamento;
+  dinheiroRecebido?: number;
+  observacao?: string;
+  /** A compra que a cliente quer pagar; sem ela, abate a parcela que vence primeiro. */
+  contaId?: number;
+}
+
+export function receberPagamento(clienteId: number, recebimento: NovoRecebimento): Promise<RecebimentoResumo> {
+  return api.post<RecebimentoResumo>(`/api/crediario/clientes/${clienteId}/recebimentos`, recebimento);
+}
+
+export interface ReciboDePagamento {
+  loja: DadosDaLoja;
+  numero: number;
+  data: string;
+  recebidoPor: string;
+  clienteId: number;
+  cliente: string;
+  valor: number;
+  forma: FormaDePagamento;
+  dinheiroRecebido: number | null;
+  troco: number | null;
+  abatimentos: { numero: number; totalDeParcelas: number; dataDaCompra: string; vencimento: string; valor: number }[];
+  emitidoEm: string;
+  saldoDevedor: number;
+  proximoVencimento: string | null;
+  valorDoProximoVencimento: number | null;
+  estornado: boolean;
+  textoWhatsApp: string;
+  linkWhatsApp: string | null;
+}
+
+export function reciboDoPagamento(id: number): Promise<ReciboDePagamento> {
+  return api.get<ReciboDePagamento>(`/api/crediario/recebimentos/${id}/recibo`);
 }

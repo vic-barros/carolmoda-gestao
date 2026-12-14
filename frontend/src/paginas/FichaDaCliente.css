@@ -113,3 +113,9 @@
   align-items: center;
   gap: 12px;
 }
+
+.ficha-acoes {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
