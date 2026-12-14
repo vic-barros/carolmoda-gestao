@@ -85,3 +85,7 @@ export function vendasDeHoje(): Promise<VendasDoDia> {
 export function comprovanteDaVenda(id: number): Promise<ComprovanteDeVenda> {
   return api.get<ComprovanteDeVenda>(`/api/vendas/${id}/comprovante`);
 }
+
+export function obterVenda(id: number): Promise<VendaResumo> {
+  return api.get<VendaResumo>(`/api/vendas/${id}`);
+}

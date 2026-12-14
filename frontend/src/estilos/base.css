@@ -377,3 +377,14 @@ h3 {
   background: var(--marrom);
   color: var(--cartao);
 }
+
+.botao-pequeno {
+  height: 36px;
+  font-size: 13px;
+  padding: 0 12px;
+}
+
+.chip-marrom {
+  background: var(--areia);
+  color: var(--marrom-escuro);
+}

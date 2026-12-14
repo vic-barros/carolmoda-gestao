@@ -63,11 +63,6 @@
   color: var(--vermelho);
 }
 
-.botao-pequeno {
-  height: 36px;
-  font-size: 13px;
-  padding: 0 12px;
-}
 
 .venda-pagamento,
 .venda-crediario {

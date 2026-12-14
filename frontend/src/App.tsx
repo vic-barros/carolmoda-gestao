@@ -6,6 +6,7 @@ import { Clientes } from './paginas/Clientes';
 import { ComprovanteVenda } from './paginas/ComprovanteVenda';
 import { EmConstrucao } from './paginas/EmConstrucao';
 import { FecharCaixa } from './paginas/FecharCaixa';
+import { FichaDaCliente } from './paginas/FichaDaCliente';
 import { LancarVenda } from './paginas/LancarVenda';
 import { Login } from './paginas/Login';
 import { NaoEncontrada } from './paginas/NaoEncontrada';
@@ -24,7 +25,7 @@ const rotas = createBrowserRouter([
       { path: '/caixa/fechar', element: <FecharCaixa /> },
       { path: '/crediario', element: <EmConstrucao titulo="Crediário" /> },
       { path: '/clientes', element: <Clientes /> },
-      { path: '/clientes/:id', element: <EmConstrucao titulo="Ficha da cliente" /> },
+      { path: '/clientes/:id', element: <FichaDaCliente /> },
       { path: '/clientes/:id/receber', element: <EmConstrucao titulo="Receber pagamento" /> },
       { path: '/familias', element: <EmConstrucao titulo="Famílias" /> },
       { path: '/relatorios', element: <EmConstrucao titulo="Relatórios" /> },
