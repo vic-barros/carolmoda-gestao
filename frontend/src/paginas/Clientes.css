@@ -1,0 +1,144 @@
+.clientes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  align-items: flex-start;
+}
+
+.clientes-lista {
+  flex: 3 1 620px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.clientes-form {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.clientes-filtros {
+  padding: 16px 20px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.clientes-busca {
+  flex: 1 1 320px;
+  position: relative;
+}
+
+.clientes-busca svg {
+  position: absolute;
+  left: 12px;
+  top: 13px;
+  color: var(--texto-suave);
+  pointer-events: none;
+}
+
+.clientes-busca .campo {
+  padding-left: 40px;
+}
+
+.clientes-inativas {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.clientes-inativas input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--marrom);
+}
+
+.clientes-nome {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.clientes-nome a {
+  font-weight: 600;
+  color: var(--texto);
+  text-decoration: none;
+}
+
+.clientes-nome a:hover {
+  text-decoration: underline;
+}
+
+.chip-marrom {
+  background: var(--areia);
+  color: var(--marrom-escuro);
+}
+
+.clientes-sem-quebra {
+  white-space: nowrap;
+}
+
+.clientes-suave {
+  color: var(--texto-suave);
+}
+
+.clientes-vencido {
+  color: var(--vermelho);
+  font-weight: 600;
+}
+
+.clientes-inativa td {
+  color: var(--texto-suave);
+}
+
+.clientes-ver {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.clientes-vazio {
+  margin: 0;
+  padding: 16px 20px;
+}
+
+.clientes-paginacao {
+  padding: 12px 20px;
+  border-top: 1px solid var(--borda-suave);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  color: var(--texto-suave);
+}
+
+.clientes-paginacao div {
+  display: flex;
+  gap: 8px;
+}
+
+.clientes-paginacao button {
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  background: var(--cartao);
+  color: var(--texto-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.clientes-paginacao button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}

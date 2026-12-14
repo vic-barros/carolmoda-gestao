@@ -70,3 +70,10 @@
   color: var(--texto-suave);
   font-size: 14px;
 }
+
+.busca-cliente-lista .busca-cliente-cadastrar {
+  border-top: 1px solid var(--borda-suave);
+  margin-top: 2px;
+  font-weight: 600;
+  color: var(--marrom);
+}

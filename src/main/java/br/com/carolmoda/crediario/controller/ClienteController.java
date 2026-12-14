@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import br.com.carolmoda.crediario.dto.ClienteResumo;
 import br.com.carolmoda.crediario.dto.FormularioDaCliente;
+import br.com.carolmoda.crediario.dto.ListaDeClientes;
 import br.com.carolmoda.crediario.service.ClienteService;
 import br.com.carolmoda.shared.dto.Pagina;
 import lombok.RequiredArgsConstructor;
@@ -35,6 +36,15 @@ class ClienteController {
 			@RequestParam(defaultValue = "0") int pagina,
 			@RequestParam(defaultValue = "20") int tamanho) {
 		return clientes.buscar(busca, incluirInativas, pagina, tamanho);
+	}
+
+	/** Tela de clientes: a busca com família, saldo e vencido de cada uma, e os totais do topo. */
+	@GetMapping("/lista")
+	ListaDeClientes listar(@RequestParam(defaultValue = "") String busca,
+			@RequestParam(defaultValue = "false") boolean incluirInativas,
+			@RequestParam(defaultValue = "0") int pagina,
+			@RequestParam(defaultValue = "20") int tamanho) {
+		return clientes.listar(busca, incluirInativas, pagina, tamanho);
 	}
 
 	@GetMapping("/{id}")

@@ -1,17 +1,25 @@
 package br.com.carolmoda.crediario.service;
 
 import java.math.BigDecimal;
+import java.util.Map;
+import java.util.Objects;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import br.com.carolmoda.crediario.dto.ClienteNaLista;
 import br.com.carolmoda.crediario.dto.ClienteResumo;
+import br.com.carolmoda.crediario.dto.ListaDeClientes;
 import br.com.carolmoda.crediario.dto.NovosDadosDaCliente;
 import br.com.carolmoda.crediario.model.Cliente.DadosDaCliente;
 import br.com.carolmoda.crediario.model.Cliente;
+import br.com.carolmoda.crediario.model.Familia;
 import br.com.carolmoda.crediario.repository.ClienteRepository;
+import br.com.carolmoda.crediario.repository.FamiliaRepository;
 import br.com.carolmoda.seguranca.service.UsuarioAtual;
 import br.com.carolmoda.shared.dto.Pagina;
 import br.com.carolmoda.shared.exception.RecursoNaoEncontradoException;
@@ -31,7 +39,9 @@ public class ClienteService {
 	public static final int TAMANHO_MAXIMO_PAGINA = 100;
 
 	private final ClienteRepository clientes;
+	private final FamiliaRepository familias;
 	private final CrediarioService crediario;
+	private final ConsultaDoCrediario consulta;
 	private final UsuarioAtual usuarioAtual;
 
 	@Transactional(readOnly = true)
@@ -42,6 +52,29 @@ public class ClienteService {
 				Sort.by("nomeBusca"));
 		return Pagina.de(clientes.buscar(termoNormalizado, digitos, incluirInativas, paginacao),
 				ClienteService::resumo);
+	}
+
+	/**
+	 * Lista da tela de clientes: a mesma busca, com a família, o saldo e o vencido de cada uma,
+	 * e os totais do topo (ativas e com saldo no crediário).
+	 */
+	@Transactional(readOnly = true)
+	public ListaDeClientes listar(String termo, boolean incluirInativas, int pagina, int tamanho) {
+		String termoNormalizado = Texto.paraBusca(termo);
+		String digitos = Texto.somenteDigitos(termo);
+		PageRequest paginacao = PageRequest.of(Math.max(pagina, 0), Math.clamp(tamanho, 1, TAMANHO_MAXIMO_PAGINA),
+				Sort.by("nomeBusca"));
+		var encontradas = clientes.buscar(termoNormalizado, digitos, incluirInativas, paginacao);
+		Map<Long, String> nomesDasFamilias = familias
+				.findAllById(encontradas.stream().map(Cliente::getFamiliaId).filter(Objects::nonNull).distinct().toList())
+				.stream().collect(Collectors.toMap(Familia::getId, Familia::getNome));
+		Function<Cliente, ClienteNaLista> naLista = c -> {
+			var situacao = crediario.situacaoNaFamilia(c);
+			return new ClienteNaLista(situacao.cliente(), nomesDasFamilias.get(c.getFamiliaId()),
+					situacao.saldoDevedor(), situacao.totalVencido());
+		};
+		return new ListaDeClientes(clientes.countByAtivoTrue(), consulta.contasAReceber().clientesDevendo(),
+				Pagina.de(encontradas, naLista));
 	}
 
 	@Transactional(readOnly = true)

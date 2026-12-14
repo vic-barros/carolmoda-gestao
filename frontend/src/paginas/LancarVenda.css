@@ -297,3 +297,9 @@ select.campo {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.venda-nova-cliente {
+  border: 1px solid var(--borda-campo);
+  border-radius: 10px;
+  background: var(--cartao-suave);
+}

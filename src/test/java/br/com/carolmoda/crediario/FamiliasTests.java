@@ -69,6 +69,30 @@ class FamiliasTests extends TesteDeApi {
 	}
 
 	@Test
+	void listaDeClientesMostraFamiliaSaldoEVencido() throws Exception {
+		criarFamilia("Família Santos", mae, filha);
+		long conta = venderNoCrediario(mae, "200");
+		em.flush();
+		jdbc.update("update parcela set vencimento = ? where conta_id = ? and numero = 1", LocalDate.now().minusDays(5),
+				conta);
+		em.clear();
+
+		mvc.perform(get("/api/clientes/lista").param("busca", "santos").session(sessao))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.ativas").value(3))
+				.andExpect(jsonPath("$.comSaldo").value(1))
+				.andExpect(jsonPath("$.clientes.total").value(2))
+				.andExpect(jsonPath("$.clientes.itens[0].cliente.nome").value("Júlia Santos"))
+				.andExpect(jsonPath("$.clientes.itens[0].familia").value("Família Santos"))
+				.andExpect(jsonPath("$.clientes.itens[0].saldoDevedor").value(0))
+				.andExpect(jsonPath("$.clientes.itens[1].cliente.nome").value("Rita Santos"))
+				.andExpect(jsonPath("$.clientes.itens[1].saldoDevedor").value(200.00))
+				.andExpect(jsonPath("$.clientes.itens[1].totalVencido").value(100.00));
+		mvc.perform(get("/api/clientes/lista").param("busca", "vera").session(sessao))
+				.andExpect(jsonPath("$.clientes.itens[0].familia").doesNotExist());
+	}
+
+	@Test
 	void fichaMostraCadaPessoaEOTotalDaFamilia() throws Exception {
 		long familia = criarFamilia("  Família   Santos ", mae, filha);
 		long contaDaMae = venderNoCrediario(mae, "200");
