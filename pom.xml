@@ -17,6 +17,9 @@
     <properties>
         <java.version>21</java.version>
         <spring-modulith.version>2.2.0</spring-modulith.version>
+        <!-- Telas (pasta frontend/): o build do React roda no "package". Para pular: -Dfrontend.pular=true -->
+        <frontend.pular>false</frontend.pular>
+        <npm.executavel>npm</npm.executavel>
     </properties>
 
     <dependencies>
@@ -158,7 +161,63 @@
                     </execution>
                 </executions>
             </plugin>
+            <plugin>
+                <!-- Gera as telas do React (frontend/) dentro do .jar: npm ci + npm run build no "package",
+                     com saída em target/classes/static. Não roda no "test": os testes não precisam do Node. -->
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>frontend-instalar</id>
+                        <phase>prepare-package</phase>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                            <executable>${npm.executavel}</executable>
+                            <workingDirectory>${project.basedir}/frontend</workingDirectory>
+                            <arguments>
+                                <argument>ci</argument>
+                                <argument>--no-audit</argument>
+                                <argument>--no-fund</argument>
+                            </arguments>
+                            <skip>${frontend.pular}</skip>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>frontend-build</id>
+                        <phase>prepare-package</phase>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                            <executable>${npm.executavel}</executable>
+                            <workingDirectory>${project.basedir}/frontend</workingDirectory>
+                            <arguments>
+                                <argument>run</argument>
+                                <argument>build</argument>
+                            </arguments>
+                            <skip>${frontend.pular}</skip>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <profile>
+            <!-- No Windows o npm é um arquivo .cmd -->
+            <id>windows</id>
+            <activation>
+                <os>
+                    <family>windows</family>
+                </os>
+            </activation>
+            <properties>
+                <npm.executavel>npm.cmd</npm.executavel>
+            </properties>
+        </profile>
+    </profiles>
 
 </project>

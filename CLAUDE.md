@@ -15,7 +15,10 @@ Fica para depois: estoque, produtos, código de barras, importação XML, NFC-e.
 
 - Java 21, Spring Boot 4.2 (webmvc, data-jpa, validation, security, actuator), Spring Modulith 2.2
 - PostgreSQL local; tabelas **só** pelo Flyway (`src/main/resources/db/migration`), `ddl-auto: validate`
-- Frontend futuro: React + Vite + TypeScript, servido pelo próprio Spring Boot
+- Frontend em `frontend/`: React 19 + Vite + TypeScript + react-router + lucide-react, fonte DM Sans local
+  (`@fontsource`, a loja pode estar sem internet). O build vai para `target/classes/static` e o Spring serve
+  as telas (`infra.config.ConfiguracaoDasTelas`, que devolve o `index.html` para endereços de tela).
+  O `./mvnw package` roda `npm ci` + `npm run build`; o `./mvnw test` não precisa do Node.
 - Configuração por variáveis de ambiente ou `.env` (ver `.env.example`); nunca credenciais no código
 
 ## Estrutura
@@ -62,6 +65,13 @@ Dentro de cada módulo, o código é separado por camada:
   senha com BCrypt, CSRF no padrão SPA (cookie `XSRF-TOKEN` + cabeçalho `X-XSRF-TOKEN`).
   Toda operação deve registrar a usuária que a fez.
 - **Memória:** o computador da loja tem 8 GB. Evitar dependências pesadas; pool de conexões pequeno.
+
+## Telas (frontend)
+
+- Uma tela por arquivo em `frontend/src/paginas`, seguindo o protótipo da fase 1 (cores em `estilos/base.css`).
+- Chamadas ao backend sempre por `api/cliente.ts` (CSRF, 401 e `ErroDaApi` com a mensagem em português).
+- Tipos de resposta em TypeScript iguais aos records `dto` do backend.
+- Antes do PR: `npm run verificar` (tipos) além do `./mvnw test`.
 
 ## Testes
 

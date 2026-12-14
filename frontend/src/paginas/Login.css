@@ -1,0 +1,73 @@
+.login {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 24px;
+}
+
+.login-cartao {
+  width: 100%;
+  max-width: 360px;
+  background: var(--cartao);
+  border: 1px solid var(--borda);
+  border-radius: 16px;
+  padding: 40px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.login-marca {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 8px;
+}
+
+.login-marca img {
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  border: 1px solid var(--borda);
+}
+
+.login-marca h1 {
+  font-size: 20px;
+}
+
+.login-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.login-senha {
+  position: relative;
+}
+
+.login-senha .campo {
+  padding-right: 52px;
+}
+
+.login-senha button {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--texto-suave);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.login-entrar {
+  height: 48px;
+  font-size: 15px;
+  margin-top: 6px;
+}

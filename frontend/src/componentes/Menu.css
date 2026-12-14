@@ -1,0 +1,104 @@
+.menu {
+  width: 248px;
+  min-height: 100vh;
+  background: var(--cartao-suave);
+  border-right: 1px solid var(--borda);
+  padding: 20px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.menu-marca {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 6px 20px;
+}
+
+.menu-marca img {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: 1px solid var(--borda);
+}
+
+.menu-marca div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.menu-loja {
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.menu-itens {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  color: var(--texto-2);
+  text-decoration: none;
+  font-size: 14px;
+}
+
+.nav:hover {
+  background: var(--areia-clara);
+  color: var(--texto);
+}
+
+.nav.active {
+  background: var(--areia);
+  color: var(--texto);
+  font-weight: 600;
+}
+
+.menu-rodape {
+  margin-top: auto;
+  padding: 14px 8px 0;
+  border-top: 1px solid var(--borda);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.menu-usuaria {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.menu-sair {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  border: 0;
+  background: transparent;
+  color: var(--texto-2);
+  cursor: pointer;
+}
+
+.menu-sair:hover {
+  background: var(--areia-clara);
+}
+
+@media (max-width: 760px) {
+  .menu {
+    width: 100%;
+    min-height: auto;
+    border-right: 0;
+    border-bottom: 1px solid var(--borda);
+  }
+}

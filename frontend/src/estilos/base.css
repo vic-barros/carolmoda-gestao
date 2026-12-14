@@ -1,0 +1,146 @@
+/* Cores, fonte e peças comuns das telas, iguais às do protótipo. */
+:root {
+  --fundo: #f3eee5;
+  --cartao: #fffdf9;
+  --cartao-suave: #fbf8f2;
+  --borda: #e5dccb;
+  --borda-suave: #efe7da;
+  --borda-campo: #d9cdb8;
+  --texto: #2a221a;
+  --texto-2: #4a3f33;
+  --texto-suave: #6b5f50;
+  --marrom: #5a4424;
+  --marrom-escuro: #45331a;
+  --areia: #eadfcb;
+  --areia-clara: #f1e9db;
+  --vermelho: #8e1e25;
+  --vermelho-fundo: #fbe7e5;
+  --amarelo: #6e4706;
+  --amarelo-fundo: #fbefd5;
+  --verde: #25583f;
+  --verde-fundo: #e1f0e7;
+
+  font-family: 'DM Sans', system-ui, sans-serif;
+  color: var(--texto);
+  background: var(--fundo);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+a {
+  color: var(--marrom);
+}
+
+a:hover {
+  color: var(--marrom-escuro);
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-weight: 600;
+}
+
+.campo {
+  font: inherit;
+  font-size: 15px;
+  color: var(--texto);
+  background: #ffffff;
+  border: 1px solid var(--borda-campo);
+  border-radius: 8px;
+  padding: 10px 12px;
+  min-height: 44px;
+  width: 100%;
+}
+
+.campo:focus-visible,
+.botao:focus-visible,
+.nav:focus-visible {
+  outline: 2px solid var(--marrom);
+  outline-offset: 2px;
+}
+
+.rotulo {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--texto-2);
+}
+
+.ajuda {
+  font-size: 12px;
+  color: var(--texto-suave);
+}
+
+.botao {
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 8px;
+  padding: 0 16px;
+  height: 44px;
+  cursor: pointer;
+  text-decoration: none;
+  border: 1px solid var(--marrom);
+  background: var(--marrom);
+  color: var(--cartao);
+}
+
+.botao:hover {
+  background: var(--marrom-escuro);
+  color: var(--cartao);
+}
+
+.botao:disabled {
+  background: var(--borda-campo);
+  border-color: var(--borda-campo);
+  color: var(--texto-2);
+  cursor: not-allowed;
+}
+
+.botao-secundario {
+  background: var(--cartao);
+  color: var(--texto);
+  border-color: var(--borda-campo);
+}
+
+.botao-secundario:hover {
+  background: var(--areia-clara);
+  color: var(--texto);
+}
+
+.cartao {
+  background: var(--cartao);
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+}
+
+.alerta-erro {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  background: var(--vermelho-fundo);
+  color: var(--vermelho);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 13px;
+}
+
+.so-leitor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
