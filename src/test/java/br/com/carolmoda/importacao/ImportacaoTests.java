@@ -296,6 +296,15 @@ class ImportacaoTests extends TesteDeApi {
 	}
 
 	@Test
+	void planilhaModeloVoltaParaAConferenciaSemErroDeTitulo() throws Exception {
+		byte[] modelo = mvc.perform(get("/api/importacao/modelo.xlsx").session(sessao)).andExpect(status().isOk())
+				.andReturn().getResponse().getContentAsByteArray();
+		// Vazia: os títulos são achados, só falta compra.
+		conferir("crediarios-em-papel.xlsx", modelo)
+				.andExpect(jsonPath("$.erros[0].mensagem").value("A planilha não tem nenhuma compra preenchida embaixo dos títulos."));
+	}
+
+	@Test
 	void arquivoDoExcelAntigoTemMensagemPropria() throws Exception {
 		byte[] xls = { (byte) 0xD0, (byte) 0xCF, 0x11, (byte) 0xE0, (byte) 0xA1, (byte) 0xB1, 0x1A, (byte) 0xE1, 0 };
 		conferir("velho.xls", xls).andExpect(status().isUnprocessableContent())

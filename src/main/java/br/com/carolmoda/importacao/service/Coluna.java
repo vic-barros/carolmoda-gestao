@@ -32,6 +32,14 @@ enum Coluna {
 		this.titulos = List.of(titulos);
 	}
 
+	/** Título como sai na planilha modelo: obrigatória com "*"; Vencimento com a observação. */
+	String tituloNoModelo() {
+		if (this == VENCIMENTO) {
+			return "Vencimento (só se for diferente)";
+		}
+		return obrigatoria ? rotulo + "*" : rotulo;
+	}
+
 	String rotulo() {
 		return rotulo;
 	}
