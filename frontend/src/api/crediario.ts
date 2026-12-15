@@ -24,9 +24,16 @@ export interface ParcelaResumo {
 
 export interface ContaResumo {
   id: number;
-  vendaId: number;
+  /** null quando a compra veio de uma ficha em papel */
+  vendaId: number | null;
   clienteId: number;
   criadaEm: string;
+  /** VENDA: lançada no sistema; PAPEL: importada das fichas em papel */
+  origem: 'VENDA' | 'PAPEL';
+  /** dia da compra (nas do papel, o que estava na ficha) */
+  dataDaCompra: string;
+  /** o que comprou, só nas compras do papel */
+  descricao: string | null;
   valorTotal: number;
   intervaloDias: number | null;
   situacao: 'ABERTA' | 'QUITADA' | 'CANCELADA';

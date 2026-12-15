@@ -5,10 +5,10 @@ import { Caixa } from './paginas/Caixa';
 import { Clientes } from './paginas/Clientes';
 import { Crediario } from './paginas/Crediario';
 import { ComprovanteVenda } from './paginas/ComprovanteVenda';
-import { EmConstrucao } from './paginas/EmConstrucao';
 import { Familias } from './paginas/Familias';
 import { FecharCaixa } from './paginas/FecharCaixa';
 import { FichaDaCliente } from './paginas/FichaDaCliente';
+import { ImportarFichas } from './paginas/ImportarFichas';
 import { Inicio } from './paginas/Inicio';
 import { LancarVenda } from './paginas/LancarVenda';
 import { Login } from './paginas/Login';
@@ -19,7 +19,7 @@ import { ReciboPagamento } from './paginas/ReciboPagamento';
 import { Relatorios } from './paginas/Relatorios';
 import { SessaoProvider } from './sessao/Sessao';
 
-/** As telas da fase 1. Cada EmConstrucao vira a tela de verdade num PR próprio. */
+/** As telas da fase 1. */
 const rotas = createBrowserRouter([
   { path: '/login', element: <Login /> },
   {
@@ -39,7 +39,7 @@ const rotas = createBrowserRouter([
       { path: '/familias/:id', element: <Familias /> },
       { path: '/relatorios', element: <Relatorios /> },
       { path: '/configuracoes', element: <Configuracoes /> },
-      { path: '/configuracoes/importar', element: <EmConstrucao titulo="Importar fichas do papel" /> },
+      { path: '/configuracoes/importar', element: <ImportarFichas /> },
       { path: '*', element: <NaoEncontrada /> },
     ],
   },

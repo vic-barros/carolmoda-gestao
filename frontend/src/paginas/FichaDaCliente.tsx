@@ -59,11 +59,14 @@ export function FichaDaCliente() {
   }, [carregar]);
 
   // A descrição ("2 blusas e 1 sandália") fica na venda; busca só das compras ainda abertas.
+  // As compras do papel já trazem a descrição e não têm venda.
   useEffect(() => {
     if (!extrato) return;
-    const faltam = extrato.contas.filter((c) => c.situacao === 'ABERTA' && !(c.vendaId in descricoes));
+    const faltam = extrato.contas
+      .filter((c) => c.situacao === 'ABERTA')
+      .flatMap((c) => (c.vendaId !== null && !(c.vendaId in descricoes) ? [c.vendaId] : []));
     if (faltam.length === 0) return;
-    Promise.all(faltam.map((c) => obterVenda(c.vendaId).then((v) => [c.vendaId, v.descricao] as const).catch(() => [c.vendaId, null] as const))).then(
+    Promise.all(faltam.map((vendaId) => obterVenda(vendaId).then((v) => [vendaId, v.descricao] as const).catch(() => [vendaId, null] as const))).then(
       (pares) => setDescricoes((atuais) => ({ ...atuais, ...Object.fromEntries(pares) })),
     );
   }, [extrato, descricoes]);
@@ -202,17 +205,21 @@ export function FichaDaCliente() {
       <h2 className="ficha-secao">Compras no crediário</h2>
       {extrato.contas.length === 0 && <p className="ajuda">Esta cliente ainda não comprou no crediário.</p>}
       {abertas.map((k) => (
-        <CompraAberta key={k.id} conta={k} descricao={descricoes[k.vendaId]} />
+        <CompraAberta key={k.id} conta={k} descricao={k.vendaId === null ? k.descricao : descricoes[k.vendaId]} />
       ))}
       {encerradas.map((k) => (
         <section key={k.id} className="cartao ficha-compra-encerrada">
           <div>
             <h3>
-              Compra de {data(k.criadaEm)} · {reais(k.valorTotal)} em {k.parcelas.length}x
+              Compra de {data(k.dataDaCompra)} · {reais(k.valorTotal)} em {k.parcelas.length}x
             </h3>
-            <Link to={`/vendas/${k.vendaId}`} className="ajuda">
-              Ver comprovante
-            </Link>
+            {k.vendaId === null ? (
+              <span className="ajuda">Da ficha em papel</span>
+            ) : (
+              <Link to={`/vendas/${k.vendaId}`} className="ajuda">
+                Ver comprovante
+              </Link>
+            )}
           </div>
           {k.situacao === 'QUITADA' ? (
             <span className="chip chip-verde">
@@ -257,11 +264,11 @@ function CompraAberta({ conta, descricao }: { conta: ContaResumo; descricao: str
       <div className="ficha-compra-titulo">
         <div>
           <h3>
-            Compra de {data(conta.criadaEm)} · {reais(conta.valorTotal)} em {conta.parcelas.length}x
+            Compra de {data(conta.dataDaCompra)} · {reais(conta.valorTotal)} em {conta.parcelas.length}x
           </h3>
           <span className="ajuda">
             {descricao ? descricao + ' · ' : ''}
-            <Link to={`/vendas/${conta.vendaId}`}>Ver comprovante</Link>
+            {conta.vendaId === null ? 'Da ficha em papel' : <Link to={`/vendas/${conta.vendaId}`}>Ver comprovante</Link>}
           </span>
         </div>
         <span className="chip chip-amarelo">Falta {reais(conta.saldo)}</span>
@@ -320,7 +327,7 @@ function Pagamentos({ extrato, nomeDa, aoEstornar }: PropsPagamentos) {
     return r.abatimentos
       .map((a) => {
         const conta = dataDaConta.get(a.contaId);
-        const compra = conta ? ` da compra de ${data(conta.criadaEm).substring(0, 5)}` : '';
+        const compra = conta ? ` da compra de ${data(conta.dataDaCompra).substring(0, 5)}` : '';
         return `${a.numeroDaParcela}/${conta?.parcelas.length ?? '?'}${compra} · ${reais(a.valor)}`;
       })
       .join('; ');

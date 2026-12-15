@@ -34,6 +34,7 @@ function emAberto(extrato: ExtratoDaCliente, contaId: number | null): ParcelaEmA
     .sort(
       (a, b) =>
         a.parcela.vencimento.localeCompare(b.parcela.vencimento) ||
+        a.conta.dataDaCompra.localeCompare(b.conta.dataDaCompra) ||
         a.conta.criadaEm.localeCompare(b.conta.criadaEm) ||
         a.conta.id - b.conta.id ||
         a.parcela.numero - b.parcela.numero,
@@ -65,7 +66,14 @@ export function ReceberPagamento() {
       .then((e) => {
         setExtrato(e);
         const abertas = e.contas.filter((c) => c.situacao === 'ABERTA');
-        Promise.all(abertas.map((c) => obterVenda(c.vendaId).then((v) => [c.id, v.descricao] as const).catch(() => [c.id, null] as const))).then(
+        // Compra do papel já traz a descrição; a da venda fica na venda.
+        Promise.all(
+          abertas.map((c) =>
+            c.vendaId === null
+              ? Promise.resolve([c.id, c.descricao] as const)
+              : obterVenda(c.vendaId).then((v) => [c.id, v.descricao] as const).catch(() => [c.id, null] as const),
+          ),
+        ).then(
           (pares) => setDescricoes(Object.fromEntries(pares)),
         );
       })
@@ -194,7 +202,7 @@ export function ReceberPagamento() {
                         onClick={() => setContaId(c.id)}
                       >
                         <span className="receber-compra-titulo">
-                          Compra de {data(c.criadaEm)} · {reais(c.valorTotal)} em {c.parcelas.length}x
+                          Compra de {data(c.dataDaCompra)} · {reais(c.valorTotal)} em {c.parcelas.length}x
                         </span>
                         <span className="ajuda">
                           {descricoes[c.id] ? descricoes[c.id] + ' · ' : ''}falta {reais(c.saldo)}
@@ -308,7 +316,7 @@ export function ReceberPagamento() {
                         <td>
                           <div className="receber-parcela">
                             <strong>
-                              {p.numero}/{conta.parcelas.length} · compra de {data(conta.criadaEm).substring(0, 5)}
+                              {p.numero}/{conta.parcelas.length} · compra de {data(conta.dataDaCompra).substring(0, 5)}
                             </strong>
                             <span className="ajuda">vence {data(p.vencimento)}</span>
                           </div>
