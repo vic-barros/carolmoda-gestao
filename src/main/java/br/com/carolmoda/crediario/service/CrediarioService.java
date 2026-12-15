@@ -68,6 +68,7 @@ public class CrediarioService {
 	private static final LocalDate FIM_DOS_TEMPOS = LocalDate.of(2999, 12, 31);
 
 	private static final Comparator<Parcela> MAIS_ANTIGA_PRIMEIRO = Comparator.comparing(Parcela::getVencimento)
+			.thenComparing(p -> p.getConta().getDataDaCompra())
 			.thenComparing(p -> p.getConta().getCriadaEm())
 			.thenComparing(p -> p.getConta().getId())
 			.thenComparingInt(Parcela::getNumero);
@@ -164,7 +165,7 @@ public class CrediarioService {
 	public ExtratoDaCliente extrato(Long clienteId) {
 		Cliente cliente = buscarCliente(clienteId);
 		LocalDate hoje = LocalDate.now();
-		List<ContaCrediario> lista = contas.findByClienteIdOrderByCriadaEmAscIdAsc(clienteId);
+		List<ContaCrediario> lista = contas.findByClienteIdOrderByDataDaCompraAscCriadaEmAscIdAsc(clienteId);
 		List<Parcela> todas = lista.stream().flatMap(c -> c.getParcelas().stream()).toList();
 		Map<Long, BigDecimal> pago = pagoPorParcela(todas);
 
@@ -277,7 +278,7 @@ public class CrediarioService {
 			creditos.devolverDoPagamentoEstornado(recebimentoId);
 		}
 
-		List<Parcela> todas = contas.findByClienteIdOrderByCriadaEmAscIdAsc(recebimento.getClienteId()).stream()
+		List<Parcela> todas = contas.findByClienteIdOrderByDataDaCompraAscCriadaEmAscIdAsc(recebimento.getClienteId()).stream()
 				.flatMap(c -> c.getParcelas().stream()).toList();
 		Map<Long, Parcela> porId = todas.stream().collect(Collectors.toMap(Parcela::getId, Function.identity()));
 		return resumo(recebimento, porId, estorno, saldoDevedor(recebimento.getClienteId()));
@@ -293,13 +294,13 @@ public class CrediarioService {
 				.orElseThrow(() -> new RecursoNaoEncontradoException("Recebimento não encontrado."));
 		Cliente cliente = buscarCliente(r.getClienteId());
 		LocalDate hoje = LocalDate.now();
-		List<ContaCrediario> doCliente = contas.findByClienteIdOrderByCriadaEmAscIdAsc(cliente.getId());
+		List<ContaCrediario> doCliente = contas.findByClienteIdOrderByDataDaCompraAscCriadaEmAscIdAsc(cliente.getId());
 		Map<Long, Parcela> porId = doCliente.stream().flatMap(c -> c.getParcelas().stream())
 				.collect(Collectors.toMap(Parcela::getId, Function.identity()));
 		List<AbatimentoDoRecibo> abatimentos = r.getAbatimentos().stream().map(a -> {
 			Parcela p = porId.get(a.getParcelaId());
 			return new AbatimentoDoRecibo(p.getNumero(), p.getConta().getNumeroParcelas(),
-					p.getConta().getCriadaEm().toLocalDate(), p.getVencimento(), a.getValor());
+					p.getConta().getDataDaCompra(), p.getVencimento(), a.getValor());
 		}).toList();
 
 		List<Parcela> abertas = new ArrayList<>(parcelasDasContasAbertas(cliente.getId()));
@@ -378,7 +379,7 @@ public class CrediarioService {
 	}
 
 	private List<Parcela> parcelasDasContasAbertas(Long clienteId) {
-		return contas.findByClienteIdOrderByCriadaEmAscIdAsc(clienteId).stream()
+		return contas.findByClienteIdOrderByDataDaCompraAscCriadaEmAscIdAsc(clienteId).stream()
 				.filter(c -> !c.estaCancelada())
 				.flatMap(c -> c.getParcelas().stream())
 				.toList();
@@ -422,7 +423,7 @@ public class CrediarioService {
 				: Dinheiro.somar(lista.stream().map(ParcelaResumo::saldo).toList());
 		String situacao = conta.estaCancelada() ? "CANCELADA" : saldo.signum() == 0 ? "QUITADA" : "ABERTA";
 		return new ContaResumo(conta.getId(), conta.getVendaId(), conta.getClienteId(), conta.getCriadaEm(),
-				conta.getValorTotal(), conta.getIntervaloDias(), situacao, saldo, lista);
+				conta.getOrigem().name(), conta.getDataDaCompra(), conta.getDescricao(), conta.getValorTotal(), conta.getIntervaloDias(), situacao, saldo, lista);
 	}
 
 	private static ParcelaResumo resumo(Parcela p, Map<Long, BigDecimal> pago, LocalDate hoje) {

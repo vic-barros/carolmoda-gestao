@@ -1,6 +1,7 @@
 package br.com.carolmoda.crediario.repository;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -13,6 +14,10 @@ import br.com.carolmoda.crediario.model.Cliente;
 public interface ClienteRepository extends JpaRepository<Cliente, Long> {
 
 	boolean existsByCpf(String cpf);
+
+	Optional<Cliente> findByCpf(String cpf);
+
+	List<Cliente> findByTelefone(String telefone);
 
 	List<Cliente> findByFamiliaIdOrderByNomeBusca(Long familiaId);
 
