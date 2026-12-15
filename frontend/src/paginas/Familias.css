@@ -1,0 +1,192 @@
+.familias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  align-items: flex-start;
+}
+
+.familias-lista {
+  flex: 1 1 280px;
+  min-width: 0;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.familias-busca {
+  position: relative;
+}
+
+.familias-busca svg {
+  position: absolute;
+  left: 12px;
+  top: 13px;
+  color: var(--texto-suave);
+  pointer-events: none;
+}
+
+.familias-busca .campo {
+  padding-left: 40px;
+}
+
+.familias-lista ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.familias-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  text-decoration: none;
+  color: var(--texto);
+}
+
+.familias-item:hover {
+  background: var(--areia-clara);
+  color: var(--texto);
+}
+
+.familias-item[aria-current='page'] {
+  background: var(--areia);
+}
+
+.familias-item > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.familias-nome,
+.familias-valor {
+  font-weight: 600;
+}
+
+.familias-valor {
+  white-space: nowrap;
+}
+
+.familias-vencido,
+.familias-vencido strong {
+  color: var(--vermelho);
+}
+
+.familias-vazio {
+  margin: 0;
+  padding: 8px 4px;
+}
+
+.familias-detalhe {
+  flex: 3 1 600px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.familias-cabecalho {
+  padding: 20px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: center;
+}
+
+.familias-titulo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.familias-titulo h2 {
+  font-size: 22px;
+}
+
+.familias-renomear {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.familias-renomear .campo {
+  min-width: 220px;
+}
+
+.familias-totais {
+  display: flex;
+  gap: 32px;
+}
+
+.familias-totais > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.familias-totais .ajuda {
+  font-weight: 600;
+}
+
+.familias-totais strong {
+  font-size: 22px;
+}
+
+.familias-botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: flex-end;
+}
+
+.familias-incluir,
+.familias-nova,
+.familias-explica {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.familias-nova h2,
+.familias-explica h2 {
+  font-size: 17px;
+}
+
+.familias-explica p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.familias-fechar {
+  align-self: flex-end;
+}
+
+.familias-membros {
+  overflow: hidden;
+}
+
+.familias-membros .familias-vazio {
+  padding: 16px 20px;
+}
+
+.familias-pessoa {
+  font-weight: 600;
+  color: var(--texto);
+  text-decoration: none;
+}
+
+.familias-pessoa:hover {
+  text-decoration: underline;
+}
+
+.familias-sem-quebra {
+  white-space: nowrap;
+}

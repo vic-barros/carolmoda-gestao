@@ -100,10 +100,10 @@ export function Clientes() {
                       <div className="clientes-nome">
                         <Link to={`/clientes/${cliente.id}`}>{cliente.nome}</Link>
                         {familia && (
-                          <span className="chip chip-marrom">
+                          <Link to={`/familias/${cliente.familiaId}`} className="chip chip-marrom clientes-familia">
                             <UsersRound size={12} aria-hidden="true" />
                             {familia}
-                          </span>
+                          </Link>
                         )}
                         {!cliente.ativo && <span className="chip chip-cinza">Inativa</span>}
                       </div>
