@@ -243,7 +243,7 @@ public class ExportacaoDoMovimento {
 		try (Workbook pasta = new Workbook(saida, "Carol Moda", "1.0")) {
 			Worksheet resumo = pasta.newWorksheet("Resumo por dia");
 			String[] colunas = { "Data", "Vendas", "Pagamentos de crediário", "Suprimentos", "Total de entradas",
-					"Sangrias", "Estornos", "Total de saídas", "Saldo", "Vendido a prazo" };
+					"Sangrias", "Estornos", "Devoluções em dinheiro", "Total de saídas", "Saldo", "Vendido a prazo" };
 			cabecalho(resumo, colunas);
 			int linha = 1;
 			for (DiaDoMovimento dia : movimento.dias()) {
@@ -255,7 +255,7 @@ public class ExportacaoDoMovimento {
 			resumo.value(linha, 0, "Total do período");
 			resumo.style(linha, 0).bold().set();
 			valoresDoResumo(resumo, linha, movimento.periodo(), true);
-			larguras(resumo, 16, 14, 22, 14, 18, 14, 14, 16, 14, 16);
+			larguras(resumo, 16, 14, 22, 14, 18, 14, 14, 20, 16, 14, 16);
 			resumo.freezePane(1, 1);
 
 			Worksheet lista = pasta.newWorksheet("Lançamentos");
@@ -290,7 +290,8 @@ public class ExportacaoDoMovimento {
 	private static void valoresDoResumo(Worksheet aba, int linha, MovimentoFinanceiro m, boolean negrito) {
 		BigDecimal[] valores = { somar(m.entradas(), "VENDA"), somar(m.entradas(), "RECEBIMENTO_CREDIARIO"),
 				somar(m.entradas(), "SUPRIMENTO"), m.totalEntradas(), somar(m.saidas(), "SANGRIA"),
-				somar(m.saidas(), "ESTORNO_DE_RECEBIMENTO"), m.totalSaidas(), m.saldo(), m.vendidoNoCrediario() };
+				somar(m.saidas(), "ESTORNO_DE_RECEBIMENTO"), somar(m.saidas(), "DEVOLUCAO"), m.totalSaidas(), m.saldo(),
+				m.vendidoNoCrediario() };
 		for (int i = 0; i < valores.length; i++) {
 			aba.value(linha, i + 1, valores[i]);
 			var estilo = aba.style(linha, i + 1).format(FORMATO_REAIS);

@@ -103,6 +103,9 @@ public class Venda {
 		if (clienteId == null && pagamentos.stream().anyMatch(p -> p.getForma() == FormaDePagamento.CREDIARIO)) {
 			throw new RegraDeNegocioException("Venda no crediário precisa de uma cliente cadastrada.");
 		}
+		if (clienteId == null && pagamentos.stream().anyMatch(p -> p.getForma() == FormaDePagamento.CREDITO_DA_CLIENTE)) {
+			throw new RegraDeNegocioException("Para pagar com crédito, escolha a cliente da venda.");
+		}
 		conferirSoma(valorTotal, pagamentos);
 
 		this.sessaoCaixaId = sessaoCaixaId;
@@ -115,6 +118,12 @@ public class Venda {
 		this.situacao = SituacaoDaVenda.CONCLUIDA;
 		this.registradaEm = LocalDateTime.now();
 		this.registradaPor = idUsuaria;
+	}
+
+	/** Parte da venda paga com o crédito da cliente; zero quando não usou crédito. */
+	public BigDecimal valorEmCreditoDaCliente() {
+		return pagamentos.stream().filter(p -> p.getForma() == FormaDePagamento.CREDITO_DA_CLIENTE)
+				.map(Pagamento::getValor).findFirst().orElse(BigDecimal.ZERO.setScale(2));
 	}
 
 	/** Parte da venda que ficou a prazo, no crediário; zero quando não houve crediário. */

@@ -55,6 +55,9 @@ public class ConfiguracaoLoja {
 	@Column(name = "rodape_do_comprovante", length = 300)
 	private String rodapeDoComprovante;
 
+	@Column(name = "prazo_troca_dias", nullable = false)
+	private int prazoTrocaDias;
+
 	@Column(name = "atualizada_em")
 	private LocalDateTime atualizadaEm;
 
@@ -72,6 +75,7 @@ public class ConfiguracaoLoja {
 		this.textoLembreteAVencer = dados.textoLembreteAVencer();
 		this.textoLembreteVencida = dados.textoLembreteVencida();
 		this.rodapeDoComprovante = dados.rodapeDoComprovante();
+		this.prazoTrocaDias = dados.prazoTrocaDias();
 		this.atualizadaEm = LocalDateTime.now();
 		this.atualizadaPor = idUsuaria;
 	}
@@ -79,7 +83,7 @@ public class ConfiguracaoLoja {
 	/** Valores já normalizados (CNPJ e telefone só com dígitos, vazios como null). */
 	public record Dados(String nomeDaLoja, String razaoSocial, String cnpj, String endereco, String telefone,
 			String chavePix, int diasDeAntecedencia, String textoLembreteAVencer, String textoLembreteVencida,
-			String rodapeDoComprovante) {
+			String rodapeDoComprovante, int prazoTrocaDias) {
 	}
 
 }

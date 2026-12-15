@@ -17,6 +17,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import br.com.carolmoda.vendas.dto.CancelamentoDeVenda;
 import br.com.carolmoda.vendas.dto.ComprovanteDeVenda;
+import br.com.carolmoda.vendas.dto.DevolucaoResumo;
+import br.com.carolmoda.vendas.dto.NovaDevolucao;
 import br.com.carolmoda.vendas.dto.NovaVenda;
 import br.com.carolmoda.vendas.dto.VendaResumo;
 import br.com.carolmoda.vendas.dto.VendasDoDia;
@@ -51,6 +53,13 @@ class VendaController {
 	@GetMapping("/{id}/comprovante")
 	ComprovanteDeVenda comprovante(@PathVariable Long id) {
 		return vendas.comprovante(id);
+	}
+
+	/** Devolução de parte ou de toda a venda, em dinheiro ou em crédito para a cliente (RF15). */
+	@PostMapping("/{id}/devolucoes")
+	@ResponseStatus(HttpStatus.CREATED)
+	DevolucaoResumo devolver(@PathVariable Long id, @Valid @RequestBody NovaDevolucao devolucao) {
+		return vendas.devolver(id, devolucao);
 	}
 
 	@PostMapping("/{id}/cancelar")

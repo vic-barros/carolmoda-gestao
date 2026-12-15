@@ -9,8 +9,10 @@ import java.time.LocalDateTime;
  * @param textoLembreteAVencer texto do lembrete por WhatsApp para parcela a vencer. Aceita {nome}, {valor},
  *                             {vencimento}, {loja} e {chavePix}
  * @param textoLembreteVencida texto do lembrete para parcela vencida, com as mesmas marcações
+ * @param prazoTrocaDias       até quantos dias depois da compra dá para trocar ou devolver (RN22)
  */
 public record ConfiguracaoDaLoja(String nomeDaLoja, String razaoSocial, String cnpj, String endereco,
 		String telefone, String chavePix, int diasDeAntecedencia, String textoLembreteAVencer,
-		String textoLembreteVencida, String rodapeDoComprovante, LocalDateTime atualizadaEm, Long atualizadaPor) {
+		String textoLembreteVencida, String rodapeDoComprovante, int prazoTrocaDias, LocalDateTime atualizadaEm,
+		Long atualizadaPor) {
 }

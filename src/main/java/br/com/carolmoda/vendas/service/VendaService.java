@@ -2,6 +2,7 @@ package br.com.carolmoda.vendas.service;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
@@ -13,6 +14,7 @@ import br.com.carolmoda.crediario.dto.ClienteResumo;
 import br.com.carolmoda.crediario.dto.ContaResumo;
 import br.com.carolmoda.crediario.service.ClienteService;
 import br.com.carolmoda.crediario.service.CrediarioService;
+import br.com.carolmoda.crediario.service.CreditoService;
 import br.com.carolmoda.infra.dto.DadosDaLoja;
 import br.com.carolmoda.infra.service.ConfiguracaoService;
 import br.com.carolmoda.seguranca.service.UsuarioAtual;
@@ -24,13 +26,18 @@ import br.com.carolmoda.shared.util.Dinheiro;
 import br.com.carolmoda.shared.util.Texto;
 import br.com.carolmoda.shared.util.WhatsApp;
 import br.com.carolmoda.vendas.dto.ComprovanteDeVenda;
+import br.com.carolmoda.vendas.dto.DestinoDaDevolucao;
+import br.com.carolmoda.vendas.dto.DevolucaoResumo;
+import br.com.carolmoda.vendas.dto.NovaDevolucao;
 import br.com.carolmoda.vendas.dto.NovaVenda;
 import br.com.carolmoda.vendas.dto.PagamentoResumo;
 import br.com.carolmoda.vendas.dto.ParcelaDoComprovante;
 import br.com.carolmoda.vendas.dto.VendaResumo;
 import br.com.carolmoda.vendas.dto.VendasDoDia;
+import br.com.carolmoda.vendas.model.Devolucao;
 import br.com.carolmoda.vendas.model.Pagamento;
 import br.com.carolmoda.vendas.model.Venda;
+import br.com.carolmoda.vendas.repository.DevolucaoRepository;
 import br.com.carolmoda.vendas.repository.VendaRepository;
 import lombok.RequiredArgsConstructor;
 
@@ -49,6 +56,8 @@ public class VendaService {
 	private final UsuarioService usuarios;
 	private final ClienteService clientes;
 	private final ConfiguracaoService configuracoes;
+	private final DevolucaoRepository devolucoes;
+	private final CreditoService creditos;
 
 	/**
 	 * Registra a venda. Se parte dela for no crediário, abre a conta com as parcelas na mesma transação:
@@ -75,8 +84,15 @@ public class VendaService {
 		if (aPrazo.signum() > 0) {
 			crediario.conferirPrazos(aPrazo, nova.crediario());
 		}
+		BigDecimal comCredito = venda.valorEmCreditoDaCliente();
+		if (comCredito.signum() > 0) {
+			creditos.conferirSaldo(venda.getClienteId(), comCredito);
+		}
 
 		vendas.save(venda);
+		if (comCredito.signum() > 0) {
+			creditos.usarEmVenda(venda.getClienteId(), venda.getId(), comCredito);
+		}
 		ContaResumo conta = aPrazo.signum() > 0
 				? crediario.abrirConta(venda.getClienteId(), venda.getId(), aPrazo, nova.crediario())
 				: null;
@@ -115,6 +131,9 @@ public class VendaService {
 		if (venda.estaCancelada()) {
 			throw new RegraDeNegocioException("Esta venda já foi cancelada.");
 		}
+		if (!devolucoes.findByVendaIdOrderByRegistradaEmAscIdAsc(id).isEmpty()) {
+			throw new RegraDeNegocioException("Esta venda já tem devolução e não pode mais ser cancelada.");
+		}
 		if (!caixa.estaAberta(venda.getSessaoCaixaId())) {
 			throw new RegraDeNegocioException(
 					"Esta venda é de um caixa já fechado e não pode mais ser cancelada. Faça uma devolução.");
@@ -130,8 +149,73 @@ public class VendaService {
 		if (venda.valorNoCrediario().signum() > 0) {
 			crediario.cancelarContaDaVenda(venda.getId());
 		}
+		if (venda.valorEmCreditoDaCliente().signum() > 0) {
+			creditos.devolverDaVendaCancelada(venda.getId());
+		}
 		venda.cancelar(usuarioAtual.obter().id(), motivo.strip());
 		return resumo(venda);
+	}
+
+	/**
+	 * Devolve uma venda, toda ou parte (RF15). A usuária escolhe se o valor sai da gaveta (dinheiro) ou vira
+	 * crédito no cadastro da cliente (RF51, RN15). Só dentro do prazo de troca das configurações (RN22).
+	 * Venda com parte no crediário só devolve em crédito: ele pode abater as parcelas.
+	 */
+	public DevolucaoResumo devolver(Long vendaId, NovaDevolucao nova) {
+		Venda venda = buscar(vendaId);
+		if (venda.estaCancelada()) {
+			throw new RegraDeNegocioException("Esta venda foi cancelada; não há o que devolver.");
+		}
+		int prazo = configuracoes.prazoTrocaDias();
+		LocalDate dataDaCompra = venda.getRegistradaEm().toLocalDate();
+		if (ChronoUnit.DAYS.between(dataDaCompra, LocalDate.now()) > prazo) {
+			throw new RegraDeNegocioException("Esta venda é de %s e já passou o prazo de troca de %d %s."
+					.formatted(Datas.formatar(dataDaCompra), prazo, prazo == 1 ? "dia" : "dias"));
+		}
+		BigDecimal valor = Dinheiro.normalizar(nova.valor());
+		BigDecimal jaDevolvido = totalDevolvido(vendaId);
+		BigDecimal resta = venda.getValorTotal().subtract(jaDevolvido);
+		if (valor.compareTo(resta) > 0) {
+			throw new RegraDeNegocioException(jaDevolvido.signum() > 0
+					? "Desta venda ainda dá para devolver %s (já foram devolvidos %s)."
+							.formatted(Dinheiro.formatar(resta), Dinheiro.formatar(jaDevolvido))
+					: "O valor é maior que o da venda (%s).".formatted(Dinheiro.formatar(venda.getValorTotal())));
+		}
+		String motivo = nova.motivo().strip();
+		Long idUsuaria = usuarioAtual.obter().id();
+
+		if (nova.destino() == DestinoDaDevolucao.DINHEIRO) {
+			if (venda.valorNoCrediario().signum() > 0) {
+				throw new RegraDeNegocioException(
+						"Esta venda teve parte no crediário. Devolva em crédito: ele pode abater as parcelas.");
+			}
+			Long sessaoId = caixa.exigirSessaoAberta();
+			BigDecimal naGaveta = caixa.dinheiroEsperadoNaGaveta(sessaoId);
+			if (valor.compareTo(naGaveta) > 0) {
+				throw new RegraDeNegocioException(("Não há dinheiro suficiente na gaveta para devolver %s (esperado na gaveta: %s). "
+						+ "Registre um suprimento ou devolva em crédito.").formatted(Dinheiro.formatar(valor),
+								Dinheiro.formatar(naGaveta)));
+			}
+			return resumo(devolucoes.save(Devolucao.emDinheiro(vendaId, valor, motivo, sessaoId, idUsuaria)), null);
+		}
+
+		Long clienteId = venda.getClienteId() != null ? venda.getClienteId() : nova.clienteId();
+		if (clienteId == null) {
+			throw new RegraDeNegocioException("Esta venda foi sem cliente. Escolha a cliente que vai ficar com o crédito.");
+		}
+		crediario.exigirClienteAtiva(clienteId);
+		Devolucao devolucao = devolucoes.save(Devolucao.emCredito(vendaId, valor, motivo, clienteId, idUsuaria));
+		return resumo(devolucao, creditos.creditarDevolucao(clienteId, valor, devolucao.getId(), vendaId));
+	}
+
+	private BigDecimal totalDevolvido(Long vendaId) {
+		return Dinheiro.somar(devolucoes.findByVendaIdOrderByRegistradaEmAscIdAsc(vendaId).stream()
+				.map(Devolucao::getValor).toList());
+	}
+
+	static DevolucaoResumo resumo(Devolucao d, BigDecimal saldoDeCredito) {
+		return new DevolucaoResumo(d.getId(), d.getVendaId(), d.getValor(), d.getMotivo(), d.getDestino(), d.getClienteId(),
+				d.getRegistradaEm(), d.getRegistradaPor(), saldoDeCredito);
 	}
 
 	/** Comprovante não fiscal para imprimir ou mandar pelo WhatsApp (RF16). Pode ser reimpresso a qualquer hora. */
@@ -191,13 +275,16 @@ public class VendaService {
 		return vendas.findById(id).orElseThrow(() -> new RecursoNaoEncontradoException("Venda não encontrada."));
 	}
 
-	private static VendaResumo resumo(Venda v, ContaResumo conta) {
+	private VendaResumo resumo(Venda v, ContaResumo conta) {
+		List<DevolucaoResumo> devolvidas = devolucoes.findByVendaIdOrderByRegistradaEmAscIdAsc(v.getId()).stream()
+				.map(d -> resumo(d, null)).toList();
 		List<PagamentoResumo> pagamentos = v.getPagamentos().stream()
 				.map(p -> new PagamentoResumo(p.getForma(), p.getForma().destino(), p.getValor(), p.getParcelasCartao()))
 				.toList();
 		return new VendaResumo(v.getId(), v.getSessaoCaixaId(), v.getRegistradaEm(), v.getRegistradaPor(),
 				v.getValorTotal(), v.getDescricao(), v.getClienteId(), pagamentos, v.getDinheiroRecebido(), v.getTroco(),
-				v.getSituacao().name(), v.getCanceladaEm(), v.getCanceladaPor(), v.getMotivoCancelamento(), conta);
+				v.getSituacao().name(), v.getCanceladaEm(), v.getCanceladaPor(), v.getMotivoCancelamento(), conta,
+				Dinheiro.somar(devolvidas.stream().map(DevolucaoResumo::valor).toList()), devolvidas);
 	}
 
 }

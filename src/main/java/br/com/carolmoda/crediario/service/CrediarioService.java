@@ -81,6 +81,7 @@ public class CrediarioService {
 	private final UsuarioAtual usuarioAtual;
 	private final UsuarioService usuarios;
 	private final ConfiguracaoService configuracoes;
+	private final CreditoService creditos;
 
 	/** Garante que a cliente existe e está ativa, para ser vinculada a uma venda. */
 	@Transactional(readOnly = true)
@@ -190,6 +191,9 @@ public class CrediarioService {
 	 */
 	public RecebimentoResumo receber(Long clienteId, NovoRecebimento novo) {
 		buscarCliente(clienteId);
+		if (novo.forma() == FormaDePagamento.CREDITO_DA_CLIENTE) {
+			creditos.conferirSaldo(clienteId, Dinheiro.normalizar(novo.valor()));
+		}
 		if (novo.forma() == FormaDePagamento.CREDIARIO) {
 			throw new RegraDeNegocioException("Escolha como a cliente está pagando: dinheiro, cartão ou Pix.");
 		}
@@ -240,6 +244,9 @@ public class CrediarioService {
 		RecebimentoCrediario recebimento = recebimentos.save(new RecebimentoCrediario(clienteId, sessaoId, valor,
 				novo.forma(), dinheiroRecebido, troco, Texto.vazioComoNulo(novo.observacao()), abatimentos,
 				usuarioAtual.obter().id()));
+		if (novo.forma() == FormaDePagamento.CREDITO_DA_CLIENTE) {
+			creditos.usarEmPagamento(clienteId, recebimento.getId(), valor);
+		}
 		Map<Long, Parcela> porId = abertas.stream().collect(Collectors.toMap(Parcela::getId, Function.identity()));
 		return resumo(recebimento, porId, null, saldoDevedor.subtract(valor));
 	}
@@ -266,6 +273,9 @@ public class CrediarioService {
 		}
 		EstornoRecebimento estorno = estornos.save(
 				new EstornoRecebimento(recebimentoId, sessaoId, motivo.strip(), usuarioAtual.obter().id()));
+		if (recebimento.getForma() == FormaDePagamento.CREDITO_DA_CLIENTE) {
+			creditos.devolverDoPagamentoEstornado(recebimentoId);
+		}
 
 		List<Parcela> todas = contas.findByClienteIdOrderByCriadaEmAscIdAsc(recebimento.getClienteId()).stream()
 				.flatMap(c -> c.getParcelas().stream()).toList();

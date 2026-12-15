@@ -39,6 +39,8 @@ import br.com.carolmoda.relatorios.dto.VendasDaUsuaria;
 import br.com.carolmoda.seguranca.service.UsuarioService;
 import br.com.carolmoda.shared.exception.RegraDeNegocioException;
 import br.com.carolmoda.shared.util.Dinheiro;
+import br.com.carolmoda.vendas.dto.DestinoDaDevolucao;
+import br.com.carolmoda.vendas.dto.DevolucaoResumo;
 import br.com.carolmoda.vendas.dto.PagamentoResumo;
 import br.com.carolmoda.vendas.dto.ResumoDeVendas;
 import br.com.carolmoda.vendas.dto.TotalPorFormaDeVenda;
@@ -86,11 +88,15 @@ public class RelatorioService {
 			if (f.forma() == FormaDePagamento.CREDIARIO) {
 				noCrediario = f.valor();
 			}
-			else {
+			else if (f.forma().entraNoCaixa()) {
 				entradas.add(linha("VENDA", "Vendas", f.forma(), f.quantidade(), f.valor()));
 			}
 		}
+		// pagar com o crédito da cliente não traz dinheiro novo: fica fora das entradas e das saídas
 		for (RecebidoPorForma r : ordenarRecebido(crediario.entradasPorForma(de, ate))) {
+			if (!r.forma().entraNoCaixa()) {
+				continue;
+			}
 			entradas.add(linha("RECEBIMENTO_CREDIARIO", "Pagamentos de crediário", r.forma(), r.quantidade(), r.valor()));
 		}
 		SangriasESuprimentos movs = caixa.sangriasESuprimentos(de, ate);
@@ -102,7 +108,17 @@ public class RelatorioService {
 			saidas.add(new LinhaDoMovimento("SANGRIA", "Sangrias", null, DestinoDoDinheiro.GAVETA,
 					movs.quantidadeDeSangrias(), movs.sangrias()));
 		}
+		List<DevolucaoResumo> emDinheiro = vendas.devolucoesDoPeriodo(de, ate).stream()
+				.filter(d -> d.destino() == DestinoDaDevolucao.DINHEIRO).toList();
+		if (!emDinheiro.isEmpty()) {
+			saidas.add(new LinhaDoMovimento("DEVOLUCAO", "Devoluções de venda · Dinheiro", FormaDePagamento.DINHEIRO,
+					DestinoDoDinheiro.GAVETA, emDinheiro.size(),
+					Dinheiro.somar(emDinheiro.stream().map(DevolucaoResumo::valor).toList())));
+		}
 		for (RecebidoPorForma e : ordenarRecebido(crediario.estornosPorForma(de, ate))) {
+			if (!e.forma().entraNoCaixa()) {
+				continue;
+			}
 			saidas.add(linha("ESTORNO_DE_RECEBIMENTO", "Estornos de pagamento de crediário", e.forma(), e.quantidade(), e.valor()));
 		}
 
@@ -147,23 +163,39 @@ public class RelatorioService {
 							v.canceladaEm().format(HORA));
 			for (PagamentoResumo p : v.pagamentos()) {
 				boolean aPrazo = p.forma() == FormaDePagamento.CREDIARIO;
+				boolean comCredito = p.forma() == FormaDePagamento.CREDITO_DA_CLIENTE;
 				boolean conta = v.canceladaEm() == null;
-				String obs = observacao;
+				String obs = observacao != null ? observacao : comCredito ? "Pago com crédito da cliente" : null;
 				if (conta && p.forma() == FormaDePagamento.DINHEIRO && v.troco() != null && v.troco().signum() > 0) {
 					obs = "Recebeu %s, troco %s".formatted(Dinheiro.formatar(v.dinheiroRecebido()), Dinheiro.formatar(v.troco()));
 				}
 				doDia.apply(v.registradaEm()).add(new LancamentoDoMovimento(v.registradaEm(), "Venda nº " + v.id(), detalhe,
-						p.forma(), conta && !aPrazo ? p.valor() : null, null, conta && aPrazo ? p.valor() : null,
+						p.forma(), conta && !aPrazo && !comCredito ? p.valor() : null, null, conta && aPrazo ? p.valor() : null,
 						nomeDa.apply(v.registradaPor()), obs));
 			}
 		}
 		for (PagamentoNoPeriodo p : crediario.pagamentosDoPeriodo(de, ate)) {
+			boolean dinheiroNovo = p.forma().entraNoCaixa();
+			String obs = juntar(dinheiroNovo ? null : "Pago com crédito da cliente", p.estornadoDepois() ? "Estornado depois" : null);
 			doDia.apply(p.em()).add(new LancamentoDoMovimento(p.em(), "Pagamento de crediário", p.cliente(), p.forma(),
-					p.valor(), null, null, nomeDa.apply(p.feitoPor()), p.estornadoDepois() ? "Estornado depois" : null));
+					dinheiroNovo ? p.valor() : null, null, null, nomeDa.apply(p.feitoPor()), obs));
 		}
 		for (PagamentoNoPeriodo e : crediario.estornosDoPeriodo(de, ate)) {
+			boolean dinheiroNovo = e.forma().entraNoCaixa();
 			doDia.apply(e.em()).add(new LancamentoDoMovimento(e.em(), "Estorno de pagamento", e.cliente(), e.forma(),
-					null, e.valor(), null, nomeDa.apply(e.feitoPor()), e.motivoDoEstorno()));
+					null, dinheiroNovo ? e.valor() : null, null, nomeDa.apply(e.feitoPor()),
+					juntar(e.motivoDoEstorno(), dinheiroNovo ? null : "o crédito voltou para a cliente")));
+		}
+		List<DevolucaoResumo> devolucoesDoPeriodo = vendas.devolucoesDoPeriodo(de, ate);
+		Map<Long, String> clientesDasDevolucoes = crediario.nomesDasClientes(
+				devolucoesDoPeriodo.stream().map(DevolucaoResumo::clienteId).filter(Objects::nonNull).toList());
+		for (DevolucaoResumo d : devolucoesDoPeriodo) {
+			boolean emDinheiro = d.destino() == DestinoDaDevolucao.DINHEIRO;
+			doDia.apply(d.registradaEm()).add(new LancamentoDoMovimento(d.registradaEm(), "Devolução da venda nº " + d.vendaId(),
+					d.motivo(), emDinheiro ? FormaDePagamento.DINHEIRO : FormaDePagamento.CREDITO_DA_CLIENTE, null,
+					emDinheiro ? d.valor() : null, null, nomeDa.apply(d.registradaPor()),
+					emDinheiro ? null : "Virou crédito de %s: %s".formatted(clientesDasDevolucoes.get(d.clienteId()),
+							Dinheiro.formatar(d.valor()))));
 		}
 		for (SangriaOuSuprimento m : caixa.movimentosDoPeriodo(de, ate)) {
 			boolean sangria = m.sangria();

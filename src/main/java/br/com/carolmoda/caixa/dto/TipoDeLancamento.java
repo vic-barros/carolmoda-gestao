@@ -7,5 +7,7 @@ public enum TipoDeLancamento {
 	/** Venda, em qualquer forma (inclusive no crediário, que não entra em nenhum destino). */
 	VENDA,
 	/** Pagamento de parcela do crediário: entra no caixa, mas não é venda (RN04). */
-	RECEBIMENTO_CREDIARIO
+	RECEBIMENTO_CREDIARIO,
+	/** Devolução de venda paga em dinheiro: sai da gaveta (valor negativo). */
+	DEVOLUCAO
 }

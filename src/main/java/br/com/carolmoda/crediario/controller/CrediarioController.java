@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import br.com.carolmoda.crediario.dto.CreditoDaCliente;
 import br.com.carolmoda.crediario.dto.EstornoDeRecebimento;
 import br.com.carolmoda.crediario.dto.ExtratoDaCliente;
 import br.com.carolmoda.crediario.dto.NovoRecebimento;
@@ -27,6 +28,7 @@ import br.com.carolmoda.crediario.dto.RecebimentoResumo;
 import br.com.carolmoda.crediario.dto.ReciboDePagamento;
 import br.com.carolmoda.crediario.dto.SituacaoDaParcela;
 import br.com.carolmoda.crediario.service.CrediarioService;
+import br.com.carolmoda.crediario.service.CreditoService;
 import br.com.carolmoda.shared.exception.RegraDeNegocioException;
 import lombok.RequiredArgsConstructor;
 
@@ -36,6 +38,7 @@ import lombok.RequiredArgsConstructor;
 class CrediarioController {
 
 	private final CrediarioService crediario;
+	private final CreditoService creditos;
 
 	/** Extrato da cliente: contas, parcelas, pagamentos e saldo devedor (RF21). */
 	@GetMapping("/clientes/{id}/extrato")
@@ -44,6 +47,12 @@ class CrediarioController {
 	}
 
 	/** Pagamento de crediário: abate das parcelas mais antigas primeiro (RF19, RF20, RN06). */
+	/** Crédito da cliente na loja (de devoluções): saldo e extrato. */
+	@GetMapping("/clientes/{id}/credito")
+	CreditoDaCliente credito(@PathVariable Long id) {
+		return creditos.extrato(id);
+	}
+
 	@PostMapping("/clientes/{id}/recebimentos")
 	@ResponseStatus(HttpStatus.CREATED)
 	RecebimentoResumo receber(@PathVariable Long id, @Valid @RequestBody NovoRecebimento recebimento) {

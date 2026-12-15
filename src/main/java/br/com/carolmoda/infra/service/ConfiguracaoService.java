@@ -37,6 +37,12 @@ public class ConfiguracaoService {
 				c.getRodapeDoComprovante());
 	}
 
+	/** Até quantos dias depois da compra dá para trocar ou devolver (RN22). */
+	@Transactional(readOnly = true)
+	public int prazoTrocaDias() {
+		return carregar().getPrazoTrocaDias();
+	}
+
 	public ConfiguracaoDaLoja atualizar(NovaConfiguracaoDaLoja nova) {
 		String cnpj = Texto.vazioComoNulo(Texto.somenteDigitos(nova.cnpj()));
 		if (cnpj != null && cnpj.length() != 14) {
@@ -50,7 +56,9 @@ public class ConfiguracaoService {
 		configuracao.atualizar(new ConfiguracaoLoja.Dados(nova.nomeDaLoja().strip(), Texto.vazioComoNulo(nova.razaoSocial()),
 				cnpj, Texto.vazioComoNulo(nova.endereco()), telefone, Texto.vazioComoNulo(nova.chavePix()),
 				nova.diasDeAntecedencia(), nova.textoLembreteAVencer().strip(), nova.textoLembreteVencida().strip(),
-				Texto.vazioComoNulo(nova.rodapeDoComprovante())), usuarioAtual.obter().id());
+				Texto.vazioComoNulo(nova.rodapeDoComprovante()),
+				nova.prazoTrocaDias() != null ? nova.prazoTrocaDias() : configuracao.getPrazoTrocaDias()),
+				usuarioAtual.obter().id());
 		return resumo(configuracao);
 	}
 
@@ -62,7 +70,7 @@ public class ConfiguracaoService {
 	private static ConfiguracaoDaLoja resumo(ConfiguracaoLoja c) {
 		return new ConfiguracaoDaLoja(c.getNomeDaLoja(), c.getRazaoSocial(), c.getCnpj(), c.getEndereco(), c.getTelefone(),
 				c.getChavePix(), c.getDiasDeAntecedencia(), c.getTextoLembreteAVencer(), c.getTextoLembreteVencida(),
-				c.getRodapeDoComprovante(), c.getAtualizadaEm(), c.getAtualizadaPor());
+				c.getRodapeDoComprovante(), c.getPrazoTrocaDias(), c.getAtualizadaEm(), c.getAtualizadaPor());
 	}
 
 }
