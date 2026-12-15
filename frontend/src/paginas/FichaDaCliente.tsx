@@ -1,4 +1,4 @@
-import { Check, HandCoins, Pencil, Undo2, UserCheck, UserX, UsersRound } from 'lucide-react';
+import { Check, HandCoins, Pencil, Ticket, Undo2, UserCheck, UserX, UsersRound } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 
@@ -6,10 +6,12 @@ import { NOME_DA_FORMA } from '../api/caixa';
 import { ErroDaApi } from '../api/cliente';
 import { inativarCliente, reativarCliente } from '../api/clientes';
 import {
+  creditoDaCliente,
   estornarRecebimento,
   extratoDaCliente,
   obterFamilia,
   type ContaResumo,
+  type CreditoDaCliente,
   type ExtratoDaCliente,
   type RecebimentoResumo,
 } from '../api/crediario';
@@ -21,7 +23,7 @@ import { Cabecalho } from '../componentes/Cabecalho';
 import { FormularioDeCliente } from '../componentes/FormularioDeCliente';
 import { MensagemDeAviso, MensagemDeErro, MensagemDeSucesso } from '../componentes/Mensagens';
 import { SituacaoDaParcela } from '../componentes/SituacaoDaParcela';
-import { cpfParcial, data, dataHora, mesEAno, reais, telefone } from '../util/formato';
+import { cpfParcial, data, dataHora, mesEAno, reais, reaisComSinal, telefone } from '../util/formato';
 import './FichaDaCliente.css';
 
 const FORMA_CURTA = { ...NOME_DA_FORMA, CREDIARIO: 'Crediário' };
@@ -38,12 +40,14 @@ export function FichaDaCliente() {
   const [erro, setErro] = useState<string | null>(null);
   const [mensagem, setMensagem] = useState<string | null>(null);
   const [editando, setEditando] = useState(false);
+  const [credito, setCredito] = useState<CreditoDaCliente | null>(null);
 
   const carregar = useCallback(async () => {
     try {
       const novo = await extratoDaCliente(id);
       setExtrato(novo);
       setErro(null);
+      setCredito(await creditoDaCliente(id).catch(() => null));
       const fam = novo.cliente.familiaId;
       setFamilia(fam ? await obterFamilia(fam).then((f) => ({ id: f.id, nome: f.nome })).catch(() => null) : null);
       const painel = await buscarPainel().catch(() => null);
@@ -226,6 +230,8 @@ export function FichaDaCliente() {
       ))}
 
       <Pagamentos extrato={extrato} nomeDa={nomeDa} aoEstornar={carregar} />
+
+      {credito && credito.movimentos.length > 0 && <CreditoNaLoja credito={credito} nomeDa={nomeDa} />}
 
       <div className="ficha-rodape">
         {c.ativo ? (
@@ -450,6 +456,61 @@ function Pagamentos({ extrato, nomeDa, aoEstornar }: PropsPagamentos) {
           </table>
         </div>
       )}
+    </section>
+  );
+}
+
+/** Crédito de devoluções no cadastro da cliente (RF51, RN15): o saldo e de onde veio cada valor. */
+function CreditoNaLoja({ credito, nomeDa }: { credito: CreditoDaCliente; nomeDa: (id: number) => string }) {
+  const movimentos = [...credito.movimentos].reverse();
+  return (
+    <section className="cartao ficha-pagamentos" aria-labelledby="ficha-credito-titulo">
+      <div className="cartao-titulo ficha-credito-titulo">
+        <h2 id="ficha-credito-titulo">
+          <Ticket size={18} aria-hidden="true" />
+          Crédito na loja
+        </h2>
+        <span className={'ficha-credito-saldo' + (credito.saldo > 0 ? ' ficha-verde' : '')}>
+          {credito.saldo > 0 ? `${reais(credito.saldo)} para usar` : 'Sem crédito agora'}
+        </span>
+      </div>
+      <p className="ajuda ficha-credito-ajuda">O crédito não vence. Dá para usar em compras (na tela de venda) ou para pagar parcelas.</p>
+      <div className="rolagem">
+        <table className="tabela">
+          <thead>
+            <tr>
+              <th scope="col">Data</th>
+              <th scope="col">O que foi</th>
+              <th scope="col" className="numero">Valor</th>
+              <th scope="col">Por</th>
+            </tr>
+          </thead>
+          <tbody>
+            {movimentos.map((m) => (
+              <tr key={m.id}>
+                <td className="ficha-sem-quebra">{dataHora(m.em)}</td>
+                <td>
+                  {m.descricao}
+                  {m.vendaId !== null && (
+                    <>
+                      {' · '}
+                      <Link to={`/vendas/${m.vendaId}`}>ver venda</Link>
+                    </>
+                  )}
+                  {m.recebimentoId !== null && (
+                    <>
+                      {' · '}
+                      <Link to={`/recebimentos/${m.recebimentoId}`}>ver recibo</Link>
+                    </>
+                  )}
+                </td>
+                <td className={'numero' + (m.valor > 0 ? ' ficha-verde' : '')}>{reaisComSinal(m.valor)}</td>
+                <td>{nomeDa(m.registradoPor)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }

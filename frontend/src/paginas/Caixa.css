@@ -113,3 +113,8 @@
 .caixa-formas tbody th {
   white-space: nowrap;
 }
+
+.caixa-formas-nota {
+  margin: 0;
+  padding: 12px 20px 16px;
+}

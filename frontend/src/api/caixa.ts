@@ -1,7 +1,7 @@
 import { api } from './cliente';
 
 /** Tipos iguais aos records do módulo caixa no backend. */
-export type FormaDePagamento = 'DINHEIRO' | 'DEBITO' | 'CREDITO' | 'PIX_MAQUINETA' | 'PIX_CNPJ' | 'CREDIARIO';
+export type FormaDePagamento = 'DINHEIRO' | 'DEBITO' | 'CREDITO' | 'PIX_MAQUINETA' | 'PIX_CNPJ' | 'CREDIARIO' | 'CREDITO_DA_CLIENTE';
 export type DestinoDoDinheiro = 'GAVETA' | 'MAQUINETA' | 'CONTA_CNPJ';
 export type TipoDeMovimento = 'SANGRIA' | 'SUPRIMENTO';
 
@@ -12,6 +12,7 @@ export const NOME_DA_FORMA: Record<FormaDePagamento, string> = {
   PIX_MAQUINETA: 'Pix maquineta',
   PIX_CNPJ: 'Pix CNPJ',
   CREDIARIO: 'Crediário (a prazo)',
+  CREDITO_DA_CLIENTE: 'Crédito da cliente',
 };
 
 export const NOME_DO_DESTINO: Record<DestinoDoDinheiro, string> = {
@@ -55,6 +56,8 @@ export interface SessaoDeCaixa {
   totalVendas: number;
   totalVendasNoCrediario: number;
   totalRecebidoCrediario: number;
+  /** Devoluções de venda pagas em dinheiro neste caixa (saíram da gaveta). */
+  totalDevolvidoEmDinheiro: number;
   totalSuprimentos: number;
   totalSangrias: number;
   dinheiroEsperadoNaGaveta: number;

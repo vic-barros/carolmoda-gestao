@@ -12,6 +12,8 @@ export interface ConfiguracaoDaLoja {
   textoLembreteAVencer: string;
   textoLembreteVencida: string;
   rodapeDoComprovante: string | null;
+  /** Até quantos dias depois da compra dá para trocar ou devolver. */
+  prazoTrocaDias: number;
   atualizadaEm: string | null;
   atualizadaPor: number | null;
 }

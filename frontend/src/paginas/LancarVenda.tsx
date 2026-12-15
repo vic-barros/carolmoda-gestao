@@ -8,6 +8,7 @@ import {
   Landmark,
   Plus,
   QrCode,
+  Ticket,
   User,
   X,
   type LucideIcon,
@@ -18,7 +19,7 @@ import { Link, useNavigate } from 'react-router';
 import { caixaAtual, NOME_DA_FORMA, type FormaDePagamento, type SessaoDeCaixa } from '../api/caixa';
 import { ErroDaApi } from '../api/cliente';
 import type { ClienteResumo } from '../api/clientes';
-import { extratoDaCliente, obterFamilia, simularCrediario, type ParcelaSimulada } from '../api/crediario';
+import { creditoDaCliente, extratoDaCliente, obterFamilia, simularCrediario, type ParcelaSimulada } from '../api/crediario';
 import { registrarVenda, vendasDeHoje, type NovaVenda, type VendasDoDia } from '../api/vendas';
 import { BuscaDeCliente } from '../componentes/BuscaDeCliente';
 import { Cabecalho } from '../componentes/Cabecalho';
@@ -28,7 +29,7 @@ import { ErroDoCampo, MensagemDeAviso, MensagemDeErro } from '../componentes/Men
 import { centavos, data, hora, lerValor, numeroBr, reais, telefone } from '../util/formato';
 import './LancarVenda.css';
 
-const FORMAS: FormaDePagamento[] = ['DINHEIRO', 'DEBITO', 'CREDITO', 'PIX_MAQUINETA', 'PIX_CNPJ', 'CREDIARIO'];
+const FORMAS: FormaDePagamento[] = ['DINHEIRO', 'DEBITO', 'CREDITO', 'PIX_MAQUINETA', 'PIX_CNPJ', 'CREDIARIO', 'CREDITO_DA_CLIENTE'];
 
 const ICONE_DA_FORMA: Record<FormaDePagamento, LucideIcon> = {
   DINHEIRO: Banknote,
@@ -37,6 +38,7 @@ const ICONE_DA_FORMA: Record<FormaDePagamento, LucideIcon> = {
   PIX_MAQUINETA: QrCode,
   PIX_CNPJ: Landmark,
   CREDIARIO: HandCoins,
+  CREDITO_DA_CLIENTE: Ticket,
 };
 
 /** Nome curto, para o select e a lista de vendas. */
@@ -53,6 +55,8 @@ interface InfoDaCliente {
   saldoDevedor: number;
   totalVencido: number;
   familia: string | null;
+  /** Crédito na loja, de devoluções. */
+  credito: number;
 }
 
 let proximaChave = 1;
@@ -93,7 +97,8 @@ export function LancarVenda() {
     extratoDaCliente(cliente.id)
       .then(async (extrato) => {
         const familia = cliente.familiaId ? (await obterFamilia(cliente.familiaId).catch(() => null))?.nome ?? null : null;
-        if (atual) setInfoCliente({ saldoDevedor: extrato.saldoDevedor, totalVencido: extrato.totalVencido, familia });
+        const credito = (await creditoDaCliente(cliente.id).catch(() => null))?.saldo ?? 0;
+        if (atual) setInfoCliente({ saldoDevedor: extrato.saldoDevedor, totalVencido: extrato.totalVencido, familia, credito });
       })
       .catch(() => {});
     return () => {
@@ -111,6 +116,11 @@ export function LancarVenda() {
   const troco =
     valorDinheiro !== null && valorRecebido !== null ? (centavos(valorRecebido) - centavos(valorDinheiro)) / 100 : null;
   const linhaCrediario = linhas.find((l) => l.forma === 'CREDIARIO');
+  const creditoDisponivel = cliente && infoCliente ? infoCliente.credito : 0;
+  /** "Crédito da cliente" só aparece quando a cliente escolhida tem crédito (ou a linha já existe). */
+  const formasDisponiveis = FORMAS.filter((f) => f !== 'CREDITO_DA_CLIENTE' || creditoDisponivel > 0 || linhas.some((l) => l.forma === f));
+  const linhaCredito = linhas.find((l) => l.forma === 'CREDITO_DA_CLIENTE');
+  const valorCredito = linhaCredito ? lerValor(linhaCredito.valor) : null;
   const valorCrediario = linhaCrediario ? lerValor(linhaCrediario.valor) : null;
 
   useEffect(() => {
@@ -149,10 +159,31 @@ export function LancarVenda() {
   }
 
   function adicionarForma() {
-    const livre = FORMAS.find((f) => !linhas.some((l) => l.forma === f));
+    const livre = formasDisponiveis.find((f) => f !== 'CREDITO_DA_CLIENTE' && !linhas.some((l) => l.forma === f));
     if (!livre) return;
     const resto = falta !== null && falta > 0 ? numeroBr(falta) : '';
     setLinhas([...linhas, novaLinha(livre, resto)]);
+  }
+
+  /**
+   * Usa o crédito da cliente na venda, até o valor da venda. Com uma forma só, a outra fica com o resto;
+   * com várias, o crédito cobre o que ainda falta.
+   */
+  function usarCredito() {
+    if (linhaCredito || creditoDisponivel <= 0) return;
+    if (valorTotal === null) {
+      setLinhas([...linhas, novaLinha('CREDITO_DA_CLIENTE', numeroBr(creditoDisponivel))]);
+      return;
+    }
+    if (linhas.length === 1) {
+      const comCredito = Math.min(creditoDisponivel, valorTotal);
+      const resto = (centavos(valorTotal) - centavos(comCredito)) / 100;
+      const credito = novaLinha('CREDITO_DA_CLIENTE', numeroBr(comCredito));
+      setLinhas(resto > 0 ? [{ ...linhas[0], valor: numeroBr(resto) }, credito] : [credito]);
+      return;
+    }
+    const faltando = falta !== null && falta > 0 ? falta : 0;
+    setLinhas([...linhas, novaLinha('CREDITO_DA_CLIENTE', faltando > 0 ? numeroBr(Math.min(creditoDisponivel, faltando)) : '')]);
   }
 
   function removerLinha(chave: number) {
@@ -187,6 +218,10 @@ export function LancarVenda() {
       e.pagamentos = falta! > 0 ? `Ainda faltam ${reais(falta!)} para fechar o total.` : `As formas passam ${reais(-falta!)} do total.`;
     }
     if (linhaCrediario && !cliente) e.cliente = 'Venda no crediário precisa de uma cliente cadastrada.';
+    if (linhaCredito && !cliente) e.cliente = 'Para pagar com crédito, escolha a cliente.';
+    if (linhaCredito && cliente && valorCredito !== null && centavos(valorCredito) > centavos(creditoDisponivel)) {
+      e['pagamento-' + linhaCredito.chave] = creditoDisponivel > 0 ? `A cliente tem só ${reais(creditoDisponivel)} de crédito.` : 'Esta cliente não tem crédito.';
+    }
     if (recebido.trim() && valorRecebido === null) e.recebido = 'Valor inválido.';
     if (troco !== null && troco < 0) e.recebido = 'O dinheiro recebido é menor que o valor em dinheiro.';
     return e;
@@ -297,6 +332,17 @@ export function LancarVenda() {
                         {reais(infoCliente.totalVencido)} vencido
                       </span>
                     )}
+                    {infoCliente && infoCliente.credito > 0 && (
+                      <span className="venda-cliente-credito">
+                        <Ticket size={14} aria-hidden="true" />
+                        Tem {reais(infoCliente.credito)} de crédito na loja
+                        {!linhaCredito && (
+                          <button type="button" className="venda-usar-credito" onClick={usarCredito}>
+                            Usar na venda
+                          </button>
+                        )}
+                      </span>
+                    )}
                   </div>
                   <button type="button" className="botao botao-secundario botao-pequeno" onClick={() => setCliente(null)}>
                     Trocar
@@ -339,7 +385,7 @@ export function LancarVenda() {
                         value={l.forma}
                         onChange={(e) => mudarLinha(l.chave, { forma: e.target.value as FormaDePagamento, vezes: '' })}
                       >
-                        {FORMAS.filter((f) => f === l.forma || !linhas.some((o) => o.forma === f)).map((f) => (
+                        {formasDisponiveis.filter((f) => f === l.forma || !linhas.some((o) => o.forma === f)).map((f) => (
                           <option key={f} value={f}>
                             {FORMA_CURTA[f]}
                           </option>
@@ -410,7 +456,7 @@ export function LancarVenda() {
                 </div>
               );
             })}
-            {linhas.length < FORMAS.length && (
+            {formasDisponiveis.some((f) => f !== 'CREDITO_DA_CLIENTE' && !linhas.some((l) => l.forma === f)) && (
               <button type="button" className="venda-adicionar" onClick={adicionarForma}>
                 <Plus size={16} aria-hidden="true" />
                 Adicionar forma de pagamento

@@ -42,6 +42,7 @@ interface Formulario {
   textoLembreteAVencer: string;
   textoLembreteVencida: string;
   rodapeDoComprovante: string;
+  prazoTrocaDias: number;
 }
 
 function paraFormulario(c: ConfiguracaoDaLoja): Formulario {
@@ -56,6 +57,7 @@ function paraFormulario(c: ConfiguracaoDaLoja): Formulario {
     textoLembreteAVencer: c.textoLembreteAVencer,
     textoLembreteVencida: c.textoLembreteVencida,
     rodapeDoComprovante: c.rodapeDoComprovante ?? '',
+    prazoTrocaDias: c.prazoTrocaDias,
   };
 }
 
@@ -136,6 +138,7 @@ export function Configuracoes() {
         textoLembreteAVencer: f.textoLembreteAVencer.trim(),
         textoLembreteVencida: f.textoLembreteVencida.trim(),
         rodapeDoComprovante: f.rodapeDoComprovante.trim() || null,
+        prazoTrocaDias: f.prazoTrocaDias,
       });
       setForm(paraFormulario(salva));
       setMensagem('Configurações salvas.');
@@ -256,6 +259,30 @@ export function Configuracoes() {
                 {texto('textoLembreteAVencer', 'Parcela a vencer')}
                 {texto('textoLembreteVencida', 'Parcela vencida')}
               </div>
+            </section>
+            <section className="cartao config-secao">
+              <div>
+                <h2>Trocas e devoluções</h2>
+                <p className="ajuda">
+                  Até quantos dias depois da compra a cliente pode trocar ou devolver. Em datas especiais (fim de ano, São João) dá para
+                  aumentar aqui e voltar depois.
+                </p>
+              </div>
+              <div className="campo-grupo config-dias">
+                <label className="rotulo" htmlFor="cfg-prazo">
+                  Prazo para troca
+                </label>
+                <select id="cfg-prazo" className="campo" value={form.prazoTrocaDias} onChange={(e) => mudar('prazoTrocaDias', Number(e.target.value))}>
+                  {[...new Set([0, 1, 2, 3, 5, 7, 10, 15, 20, 30, 45, 60, 90, form.prazoTrocaDias])]
+                    .sort((a, b) => a - b)
+                    .map((n) => (
+                      <option key={n} value={n}>
+                        {n === 0 ? 'Só no dia da compra' : n === 1 ? '1 dia' : `${n} dias`}
+                      </option>
+                    ))}
+                </select>
+              </div>
+              <p className="ajuda">Na devolução, quem está no caixa escolhe se devolve em dinheiro ou se vira crédito no cadastro da cliente.</p>
             </section>
           </form>
 

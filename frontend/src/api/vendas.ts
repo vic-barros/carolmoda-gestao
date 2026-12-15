@@ -39,6 +39,35 @@ export interface VendaResumo {
   canceladaEm: string | null;
   motivoCancelamento: string | null;
   crediario: ContaResumo | null;
+  devolvido: number;
+  devolucoes: DevolucaoResumo[];
+}
+
+export type DestinoDaDevolucao = 'DINHEIRO' | 'CREDITO';
+
+export interface DevolucaoResumo {
+  id: number;
+  vendaId: number;
+  valor: number;
+  motivo: string;
+  destino: DestinoDaDevolucao;
+  clienteId: number | null;
+  registradaEm: string;
+  registradaPor: number;
+  /** Crédito da cliente depois da devolução (só na resposta da devolução em crédito). */
+  saldoDeCredito: number | null;
+}
+
+export interface NovaDevolucao {
+  valor: number;
+  motivo: string;
+  destino: DestinoDaDevolucao;
+  /** Só no crédito de venda sem cliente: quem fica com o crédito. */
+  clienteId?: number;
+}
+
+export function devolverVenda(vendaId: number, devolucao: NovaDevolucao): Promise<DevolucaoResumo> {
+  return api.post<DevolucaoResumo>(`/api/vendas/${vendaId}/devolucoes`, devolucao);
 }
 
 export interface VendasDoDia {

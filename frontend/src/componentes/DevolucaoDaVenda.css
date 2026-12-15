@@ -1,0 +1,83 @@
+.devolucao {
+  flex: 1 1 100%;
+  max-width: 640px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.devolucao h2 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.devolucao p {
+  margin: 0;
+}
+
+.devolucao-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.devolucao-lista li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.devolucao-lista li > span:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.devolucao-lista-icone {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  background: var(--fundo);
+  color: var(--marrom);
+}
+
+.devolucao-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.devolucao-destino button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.devolucao-destino button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.devolucao-cliente {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+}
+
+.devolucao-botoes {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
