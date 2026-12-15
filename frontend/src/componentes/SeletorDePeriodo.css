@@ -1,0 +1,24 @@
+.periodo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-end;
+}
+
+.periodo-atalhos {
+  flex-wrap: wrap;
+  background: var(--areia-clara);
+}
+
+.periodo-datas {
+  display: flex;
+  gap: 10px;
+}
+
+.periodo-datas .campo-grupo {
+  width: 170px;
+}
+
+.periodo .erro-campo {
+  flex-basis: 100%;
+}
