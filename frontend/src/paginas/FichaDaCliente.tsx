@@ -124,7 +124,7 @@ export function FichaDaCliente() {
         acoes={
           <>
             {familia && (
-              <Link to="/familias" className="chip chip-marrom ficha-familia">
+              <Link to={`/familias/${familia.id}`} className="chip chip-marrom ficha-familia">
                 <UsersRound size={14} aria-hidden="true" />
                 {familia.nome}
               </Link>

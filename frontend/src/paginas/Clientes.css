@@ -138,3 +138,8 @@
   opacity: 0.4;
   cursor: not-allowed;
 }
+
+.clientes-nome .clientes-familia {
+  font-weight: 600;
+  color: var(--marrom-escuro);
+}

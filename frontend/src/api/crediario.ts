@@ -67,11 +67,19 @@ export interface ExtratoDaCliente {
   recebimentos: RecebimentoResumo[];
 }
 
+export interface MembroDaFamilia {
+  cliente: ClienteResumo;
+  saldoDevedor: number;
+  totalVencido: number;
+}
+
 export interface FamiliaResumo {
   id: number;
   nome: string;
+  criadaEm: string;
   saldoDevedor: number;
   totalVencido: number;
+  membros: MembroDaFamilia[];
 }
 
 export function simularCrediario(valor: number, parcelas: number, primeiroVencimento?: string): Promise<ParcelaSimulada[]> {
@@ -128,4 +136,24 @@ export interface ReciboDePagamento {
 
 export function reciboDoPagamento(id: number): Promise<ReciboDePagamento> {
   return api.get<ReciboDePagamento>(`/api/crediario/recebimentos/${id}/recibo`);
+}
+
+export function buscarFamilias(busca: string): Promise<FamiliaResumo[]> {
+  return api.get<FamiliaResumo[]>('/api/crediario/familias?' + new URLSearchParams({ busca }));
+}
+
+export function criarFamilia(nome: string, clientes: number[] = []): Promise<FamiliaResumo> {
+  return api.post<FamiliaResumo>('/api/crediario/familias', { nome, clientes });
+}
+
+export function renomearFamilia(id: number, nome: string): Promise<FamiliaResumo> {
+  return api.put<FamiliaResumo>(`/api/crediario/familias/${id}`, { nome });
+}
+
+export function incluirNaFamilia(id: number, clienteId: number): Promise<FamiliaResumo> {
+  return api.post<FamiliaResumo>(`/api/crediario/familias/${id}/membros/${clienteId}`);
+}
+
+export function retirarDaFamilia(id: number, clienteId: number): Promise<FamiliaResumo> {
+  return api.post<FamiliaResumo>(`/api/crediario/familias/${id}/membros/${clienteId}/remover`);
 }
