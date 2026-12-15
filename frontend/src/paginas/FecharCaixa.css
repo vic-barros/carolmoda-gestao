@@ -117,3 +117,37 @@
 .fechar-resumo p {
   margin: 6px 0 0;
 }
+
+.fechar-modo {
+  padding: 16px 20px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+}
+
+.fechar-modo p {
+  margin: 0;
+  flex: 1 1 320px;
+}
+
+.fechar-valor {
+  font-size: 26px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.fechar-conferido {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.fechar-conferido .campo-dinheiro {
+  flex: 1;
+  min-width: 0;
+}
+
+.fechar-conferido .botao {
+  flex: none;
+}

@@ -2,12 +2,19 @@ import { CircleCheck, Lock, TriangleAlert } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Navigate, useNavigate } from 'react-router';
 
-import { caixaAtual, fecharCaixa, NOME_DO_DESTINO, type DestinoDoDinheiro, type SessaoDeCaixa } from '../api/caixa';
+import {
+  caixaAtual,
+  fecharCaixa,
+  NOME_DO_DESTINO,
+  type DestinoDoDinheiro,
+  type Fechamento,
+  type SessaoDeCaixa,
+} from '../api/caixa';
 import { ErroDaApi } from '../api/cliente';
 import { Cabecalho } from '../componentes/Cabecalho';
 import { CampoDinheiro } from '../componentes/CampoDinheiro';
 import { MensagemDeErro } from '../componentes/Mensagens';
-import { centavos, lerValor, reais } from '../util/formato';
+import { centavos, lerValor, numeroBr, reais } from '../util/formato';
 import { ICONE_DO_DESTINO } from './Caixa';
 import './FecharCaixa.css';
 
@@ -17,10 +24,20 @@ const ONDE_CONFERIR: Record<DestinoDoDinheiro, string> = {
   CONTA_CNPJ: 'Pix recebidos no extrato do banco',
 };
 
-/** Fechamento do caixa (RF29): confere gaveta, maquineta e conta do CNPJ contra o esperado. */
+const CAMPO_DO_DESTINO: Record<DestinoDoDinheiro, 'dinheiroNaGaveta' | 'maquineta' | 'contaCnpj'> = {
+  GAVETA: 'dinheiroNaGaveta',
+  MAQUINETA: 'maquineta',
+  CONTA_CNPJ: 'contaCnpj',
+};
+
+/**
+ * Fechamento do caixa (RF29). Por padrão fecha com os valores que o sistema calculou; quem quiser confere
+ * gaveta, maquineta e conta do CNPJ. O que ficar em branco na conferência fecha sem conferência.
+ */
 export function FecharCaixa() {
   const navegar = useNavigate();
   const [sessao, setSessao] = useState<SessaoDeCaixa | null | undefined>(undefined);
+  const [conferir, setConferir] = useState(false);
   const [conferido, setConferido] = useState<Record<DestinoDoDinheiro, string>>({ GAVETA: '', MAQUINETA: '', CONTA_CNPJ: '' });
   const [observacao, setObservacao] = useState('');
   const [erro, setErro] = useState<string | null>(null);
@@ -46,33 +63,33 @@ export function FecharCaixa() {
   }
 
   const valores = Object.fromEntries(
-    sessao.destinos.map((d) => [d.destino, lerValor(conferido[d.destino])]),
+    sessao.destinos.map((d) => [d.destino, conferir ? lerValor(conferido[d.destino]) : null]),
   ) as Record<DestinoDoDinheiro, number | null>;
-  const tudoPreenchido = sessao.destinos.every((d) => valores[d.destino] !== null);
   const algumNaoBate = sessao.destinos.some(
     (d) => valores[d.destino] !== null && centavos(valores[d.destino]!) !== centavos(d.esperado),
   );
   const faltaObservacao = algumNaoBate && !observacao.trim();
 
+  function mudarModo(querConferir: boolean) {
+    setConferir(querConferir);
+    setErro(null);
+  }
+
   async function fechar(evento: FormEvent) {
     evento.preventDefault();
-    if (!tudoPreenchido) {
-      setErro('Preencha o valor conferido da gaveta, da maquineta e da conta do CNPJ.');
-      return;
-    }
     if (faltaObservacao) {
       setErro('O conferido não bate com o esperado. Explique a diferença na observação.');
       return;
     }
     setErro(null);
     setEnviando(true);
+    const fechamento: Fechamento = { observacao: observacao.trim() };
+    for (const d of sessao!.destinos) {
+      const valor = valores[d.destino];
+      if (valor !== null) fechamento[CAMPO_DO_DESTINO[d.destino]] = valor;
+    }
     try {
-      const fechado = await fecharCaixa({
-        dinheiroNaGaveta: valores.GAVETA!,
-        maquineta: valores.MAQUINETA!,
-        contaCnpj: valores.CONTA_CNPJ!,
-        observacao: observacao.trim(),
-      });
+      const fechado = await fecharCaixa(fechamento);
       navegar('/caixa', { replace: true, state: { fechado } });
     } catch (e) {
       setErro(e instanceof ErroDaApi ? e.message : 'Não foi possível fechar o caixa.');
@@ -82,11 +99,24 @@ export function FecharCaixa() {
 
   return (
     <form className="fechar" onSubmit={fechar} noValidate>
-      <Cabecalho
-        titulo="Fechar caixa"
-        subtitulo="Conte a gaveta, confira o relatório da maquineta e o extrato do Pix"
-        voltar={voltar}
-      />
+      <Cabecalho titulo="Fechar caixa" subtitulo="Confira o resumo do dia e feche o caixa" voltar={voltar} />
+
+      <section className="cartao fechar-modo">
+        <div className="segmentado" role="group" aria-label="Como fechar">
+          <button type="button" id="modo-direto" aria-pressed={!conferir} onClick={() => mudarModo(false)}>
+            Fechar com os valores do sistema
+          </button>
+          <button type="button" id="modo-conferir" aria-pressed={conferir} onClick={() => mudarModo(true)}>
+            Conferir os valores
+          </button>
+        </div>
+        <p className="ajuda">
+          {conferir
+            ? 'Conte a gaveta e compare com a maquineta e o extrato. Se bater, é só clicar em "Bateu". O que ficar em branco fecha sem conferência.'
+            : 'O sistema já somou tudo o que entrou e saiu. Se quiser contar a gaveta ou comparar com a maquineta e o extrato, escolha "Conferir os valores".'}
+        </p>
+      </section>
+
       <div className="fechar-destinos">
         {sessao.destinos.map((d) => {
           const Icone = ICONE_DO_DESTINO[d.destino];
@@ -101,25 +131,42 @@ export function FecharCaixa() {
                 </span>
                 <div>
                   <h2>{NOME_DO_DESTINO[d.destino]}</h2>
-                  <span className="ajuda">{ONDE_CONFERIR[d.destino]}</span>
+                  <span className="ajuda">{conferir ? ONDE_CONFERIR[d.destino] : 'Calculado pelo sistema'}</span>
                 </div>
               </div>
-              <div className="fechar-linha">
-                <span>Esperado pelo sistema</span>
-                <strong>{reais(d.esperado)}</strong>
-              </div>
-              <div className="campo-grupo">
-                <label className="rotulo" htmlFor={id}>
-                  Conferido
-                </label>
-                <CampoDinheiro
-                  id={id}
-                  valor={conferido[d.destino]}
-                  aoMudar={(texto) => setConferido({ ...conferido, [d.destino]: texto })}
-                  grande
-                />
-              </div>
-              <Diferenca valor={diferenca} />
+              {conferir ? (
+                <>
+                  <div className="fechar-linha">
+                    <span>Esperado pelo sistema</span>
+                    <strong>{reais(d.esperado)}</strong>
+                  </div>
+                  <div className="campo-grupo">
+                    <label className="rotulo" htmlFor={id}>
+                      Conferido
+                    </label>
+                    <div className="fechar-conferido">
+                      <CampoDinheiro
+                        id={id}
+                        valor={conferido[d.destino]}
+                        aoMudar={(texto) => setConferido({ ...conferido, [d.destino]: texto })}
+                        grande
+                      />
+                      <button
+                        type="button"
+                        id={'bateu-' + d.destino.toLowerCase()}
+                        className="botao botao-secundario"
+                        onClick={() => setConferido({ ...conferido, [d.destino]: numeroBr(d.esperado) })}
+                      >
+                        <CircleCheck size={18} aria-hidden="true" />
+                        Bateu
+                      </button>
+                    </div>
+                  </div>
+                  <Diferenca valor={diferenca} />
+                </>
+              ) : (
+                <strong className="fechar-valor">{reais(d.esperado)}</strong>
+              )}
             </section>
           );
         })}
@@ -156,7 +203,7 @@ export function FecharCaixa() {
           {sessao.totalDevolvidoEmDinheiro > 0 && <Linha nome="Devoluções em dinheiro" valor={'− ' + reais(sessao.totalDevolvidoEmDinheiro)} />}
           <p className="ajuda">Depois de fechado, nada mais entra neste caixa. Correções vão para o caixa do dia seguinte.</p>
           {erro && <MensagemDeErro>{erro}</MensagemDeErro>}
-          <button type="submit" className="botao" disabled={enviando}>
+          <button type="submit" id="fechar-caixa" className="botao" disabled={enviando}>
             <Lock size={18} aria-hidden="true" />
             {enviando ? 'Fechando…' : 'Fechar caixa'}
           </button>
@@ -171,7 +218,7 @@ function Diferenca({ valor }: { valor: number | null }) {
     return (
       <div className="fechar-diferenca fechar-diferenca-vazia">
         <span>Diferença</span>
-        <span>Preencha o conferido</span>
+        <span>Não conferido</span>
       </div>
     );
   }
