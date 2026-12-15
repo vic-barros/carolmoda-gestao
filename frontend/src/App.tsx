@@ -9,6 +9,7 @@ import { EmConstrucao } from './paginas/EmConstrucao';
 import { Familias } from './paginas/Familias';
 import { FecharCaixa } from './paginas/FecharCaixa';
 import { FichaDaCliente } from './paginas/FichaDaCliente';
+import { Inicio } from './paginas/Inicio';
 import { LancarVenda } from './paginas/LancarVenda';
 import { Login } from './paginas/Login';
 import { NaoEncontrada } from './paginas/NaoEncontrada';
@@ -24,7 +25,7 @@ const rotas = createBrowserRouter([
   {
     element: <Layout />,
     children: [
-      { path: '/', element: <EmConstrucao titulo="Início" /> },
+      { path: '/', element: <Inicio /> },
       { path: '/venda', element: <LancarVenda /> },
       { path: '/vendas/:id', element: <ComprovanteVenda /> },
       { path: '/caixa', element: <Caixa /> },

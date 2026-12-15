@@ -68,3 +68,7 @@ export function inativarCliente(id: number): Promise<void> {
 export function reativarCliente(id: number): Promise<void> {
   return api.post<void>(`/api/clientes/${id}/reativar`);
 }
+
+export function obterCliente(id: number): Promise<ClienteResumo> {
+  return api.get<ClienteResumo>(`/api/clientes/${id}`);
+}

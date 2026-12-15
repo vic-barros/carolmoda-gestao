@@ -128,3 +128,22 @@ export function mascararCnpj(texto: string): string {
   if (d.length <= 12) return `${d.slice(0, 2)}.${d.slice(2, 5)}.${d.slice(5, 8)}/${d.slice(8)}`;
   return `${d.slice(0, 2)}.${d.slice(2, 5)}.${d.slice(5, 8)}/${d.slice(8, 12)}-${d.slice(12)}`;
 }
+
+/** Data local no formato do backend ("2026-12-14"), sem passar pelo fuso UTC. */
+export function isoDoDia(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/** "2026-12-14" → Date local (meia-noite), sem o deslocamento de fuso do new Date("2026-12-14"). */
+export function diaLocal(iso: string): Date {
+  const [a, m, d] = iso.substring(0, 10).split('-').map(Number);
+  return new Date(a, m - 1, d);
+}
+
+/** Valor curto para eixos e calendário: 850 → "850", 1234 → "1,2 mil". */
+export function reaisCurto(valor: number): string {
+  if (valor >= 1000) return (valor / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' mil';
+  return Math.round(valor).toLocaleString('pt-BR');
+}
+
+export const NOMES_DOS_MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];

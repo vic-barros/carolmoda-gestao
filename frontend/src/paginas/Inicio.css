@@ -1,0 +1,263 @@
+.inicio-visoes {
+  align-self: center;
+  background: var(--areia-clara);
+}
+
+.inicio .kpis {
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+}
+
+.inicio {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  align-items: flex-start;
+}
+
+.inicio-principal {
+  flex: 3 1 620px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.inicio-lateral {
+  flex: 1 1 300px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.inicio h2 {
+  font-size: 17px;
+}
+
+.inicio-secao {
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.inicio-titulo-linha {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.inicio-tabela {
+  overflow: hidden;
+}
+
+.inicio-tabela .cartao-titulo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.inicio-tabela .inicio-titulo-linha {
+  flex-direction: row;
+}
+
+.inicio-tabela a {
+  color: var(--texto);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.inicio-tabela a:hover {
+  text-decoration: underline;
+}
+
+.inicio-cancelada td {
+  color: var(--texto-suave);
+}
+
+.inicio-cancelada a {
+  color: var(--texto-suave);
+  text-decoration: line-through;
+}
+
+.inicio-chip {
+  margin-left: 8px;
+}
+
+.inicio-vazio {
+  margin: 0;
+  padding: 0 20px 18px;
+}
+
+.inicio-outro-dia {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--areia-clara);
+  border-radius: 8px;
+  padding: 8px 8px 8px 14px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.inicio-calendario {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.inicio-cal-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.inicio-cal-topo h2 {
+  font-size: 16px;
+}
+
+.inicio-cal-topo button {
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  background: var(--cartao);
+  color: var(--texto-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.inicio-cal-topo button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.inicio-cal-grade {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.inicio-cal-semana {
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--texto-suave);
+  padding-bottom: 2px;
+}
+
+.inicio-cal-dia {
+  font: inherit;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  min-height: 40px;
+  padding: 3px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  cursor: pointer;
+  color: var(--texto);
+}
+
+.inicio-cal-dia span {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.inicio-cal-dia small {
+  font-size: 9px;
+  opacity: 0.85;
+}
+
+.inicio-cal-dia:disabled {
+  cursor: default;
+  color: var(--texto-suave);
+  opacity: 0.5;
+}
+
+.inicio-nivel-0 {
+  background: var(--cartao-suave);
+}
+
+.inicio-nivel-1 {
+  background: #f1e2c9;
+}
+
+.inicio-nivel-2 {
+  background: #d9b483;
+}
+
+.inicio-nivel-3 {
+  background: #a0692a;
+  color: #ffffff;
+}
+
+.inicio-cal-hoje {
+  border-color: var(--marrom);
+}
+
+.inicio-cal-escolhido {
+  box-shadow: 0 0 0 2px var(--marrom-escuro);
+}
+
+.inicio-cal-legenda {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--texto-suave);
+}
+
+.inicio-cal-legenda span:not(:last-child) {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  border: 1px solid var(--borda-suave);
+}
+
+.inicio-cal-legenda span:last-child {
+  margin-left: 4px;
+}
+
+.inicio-crediario {
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.inicio-crediario-linha {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.inicio-vermelho {
+  color: var(--vermelho);
+}
+
+.inicio-amarelo {
+  color: #7a4f08;
+}
+
+.inicio-link {
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--marrom);
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  padding: 0;
+  align-self: flex-start;
+  cursor: pointer;
+}
