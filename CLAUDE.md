@@ -7,8 +7,8 @@ Toda a comunicação com a usuária é em **português do Brasil**: código de d
 ## Fase atual
 
 **Fase 1 — Caixa e crediário**, meta de uso na loja em janeiro de 2027. Entra: login, clientes,
-lançamento de vendas sem itens, caixa e fechamento por destino, crediário (até 4x), devolução e
-cartão de troca, vencimentos e lembretes, dashboard de vendas, cadastro dos crediários em papel, backup.
+lançamento de vendas sem itens, caixa e fechamento por destino, crediário (até 4x), devolução
+(em dinheiro ou crédito no cadastro da cliente, sem cartão impresso), vencimentos e lembretes, dashboard de vendas, cadastro dos crediários em papel, backup.
 Fica para depois: estoque, produtos, código de barras, importação XML, NFC-e.
 
 ## Stack

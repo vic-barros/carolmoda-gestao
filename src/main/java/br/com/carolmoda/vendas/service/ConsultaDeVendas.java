@@ -8,10 +8,12 @@ import org.springframework.transaction.annotation.Transactional;
 
 import br.com.carolmoda.caixa.dto.FormaDePagamento;
 import br.com.carolmoda.shared.util.Dinheiro;
+import br.com.carolmoda.vendas.dto.DevolucaoResumo;
 import br.com.carolmoda.vendas.dto.ResumoDeVendas;
 import br.com.carolmoda.vendas.dto.TotalDoDia;
 import br.com.carolmoda.vendas.dto.TotalPorFormaDeVenda;
 import br.com.carolmoda.vendas.dto.TotalPorUsuaria;
+import br.com.carolmoda.vendas.repository.DevolucaoRepository;
 import br.com.carolmoda.vendas.repository.VendaRepository;
 import lombok.RequiredArgsConstructor;
 
@@ -25,6 +27,13 @@ import lombok.RequiredArgsConstructor;
 public class ConsultaDeVendas {
 
 	private final VendaRepository vendas;
+	private final DevolucaoRepository devolucoes;
+
+	/** Cada devolução feita no período, pela data da devolução (movimento e exportação). */
+	public List<DevolucaoResumo> devolucoesDoPeriodo(LocalDate de, LocalDate ate) {
+		return devolucoes.findByRegistradaEmGreaterThanEqualAndRegistradaEmLessThanOrderByRegistradaEmAscIdAsc(
+				de.atStartOfDay(), ate.plusDays(1).atStartOfDay()).stream().map(d -> VendaService.resumo(d, null)).toList();
+	}
 
 	/** Só os dias que tiveram venda, em ordem. */
 	public List<TotalDoDia> porDia(LocalDate de, LocalDate ate) {

@@ -176,7 +176,7 @@ public class CaixaService {
 
 	/** Tudo o que entrou e saiu numa sessão, já somado. */
 	private record Apuracao(List<MovimentoCaixa> movimentos, BigDecimal suprimentos, BigDecimal sangrias,
-			BigDecimal totalVendas, BigDecimal vendasNoCrediario, BigDecimal recebidoCrediario,
+			BigDecimal totalVendas, BigDecimal vendasNoCrediario, BigDecimal recebidoCrediario, BigDecimal devolvidoEmDinheiro,
 			Map<FormaDePagamento, BigDecimal> vendasPorForma, Map<FormaDePagamento, BigDecimal> recebidoPorForma,
 			Map<FormaDePagamento, BigDecimal> porForma, Map<DestinoDoDinheiro, BigDecimal> esperadoPorDestino) {
 	}
@@ -195,12 +195,15 @@ public class CaixaService {
 				.map(LancamentoDoCaixa::valor).toList());
 		BigDecimal recebidoCrediario = Dinheiro.somar(lancamentos.stream()
 				.filter(l -> l.tipo() == TipoDeLancamento.RECEBIMENTO_CREDIARIO).map(LancamentoDoCaixa::valor).toList());
+		BigDecimal devolvidoEmDinheiro = Dinheiro.somar(lancamentos.stream()
+				.filter(l -> l.tipo() == TipoDeLancamento.DEVOLUCAO).map(LancamentoDoCaixa::valor).toList()).negate();
 
 		Map<FormaDePagamento, BigDecimal> vendasPorForma = zeradoPorForma();
 		Map<FormaDePagamento, BigDecimal> recebidoPorForma = zeradoPorForma();
 		Map<FormaDePagamento, BigDecimal> porForma = zeradoPorForma();
 		lancamentos.forEach(l -> {
-			var parcial = l.tipo() == TipoDeLancamento.VENDA ? vendasPorForma : recebidoPorForma;
+			// a devolução em dinheiro desconta da coluna de vendas daquela forma
+			var parcial = l.tipo() == TipoDeLancamento.RECEBIMENTO_CREDIARIO ? recebidoPorForma : vendasPorForma;
 			parcial.merge(l.forma(), l.valor(), BigDecimal::add);
 			porForma.merge(l.forma(), l.valor(), BigDecimal::add);
 		});
@@ -218,7 +221,7 @@ public class CaixaService {
 				BigDecimal::add);
 
 		return new Apuracao(lista, suprimentos, sangrias, totalVendas, vendasNoCrediario, recebidoCrediario,
-				vendasPorForma, recebidoPorForma, porForma, porDestino);
+				devolvidoEmDinheiro, vendasPorForma, recebidoPorForma, porForma, porDestino);
 	}
 
 	private static Map<FormaDePagamento, BigDecimal> zeradoPorForma() {
@@ -246,7 +249,7 @@ public class CaixaService {
 		return new SessaoDeCaixaResumo(sessao.getId(), sessao.getSituacao().name(), sessao.getTrocoInicial(),
 				sessao.getAbertaEm(), sessao.getAbertaPor(), sessao.getFechadaEm(), sessao.getFechadaPor(),
 				apuracao.totalVendas(), apuracao.vendasNoCrediario(), apuracao.recebidoCrediario(),
-				apuracao.suprimentos(), apuracao.sangrias(),
+				apuracao.devolvidoEmDinheiro(), apuracao.suprimentos(), apuracao.sangrias(),
 				apuracao.esperadoPorDestino().get(DestinoDoDinheiro.GAVETA), totaisPorForma, destinos,
 				sessao.getObservacaoFechamento(), apuracao.movimentos().stream().map(CaixaService::resumo).toList());
 	}
