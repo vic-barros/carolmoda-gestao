@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 
 import type { DadosDaLoja } from '../api/vendas';
 import logo from '../assets/logo.png';
+import { cnpj, telefone } from '../util/formato';
 import './Recibo80mm.css';
 
 /**
@@ -15,9 +16,9 @@ export function Recibo80mm({ loja, titulo, cancelado, children }: { loja: DadosD
         <img src={logo} alt="" />
         <strong>{loja.nomeDaLoja.toUpperCase()}</strong>
         {loja.razaoSocial && <span>{loja.razaoSocial}</span>}
-        {loja.cnpj && <span>CNPJ {loja.cnpj}</span>}
+        {loja.cnpj && <span>CNPJ {cnpj(loja.cnpj)}</span>}
         {loja.endereco && <span>{loja.endereco}</span>}
-        {loja.telefone && <span>{loja.telefone}</span>}
+        {loja.telefone && <span>{telefone(loja.telefone)}</span>}
       </header>
       <hr />
       <strong className="recibo-titulo">{titulo}</strong>

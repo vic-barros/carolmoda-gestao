@@ -11,6 +11,7 @@ import { FichaDaCliente } from './paginas/FichaDaCliente';
 import { LancarVenda } from './paginas/LancarVenda';
 import { Login } from './paginas/Login';
 import { NaoEncontrada } from './paginas/NaoEncontrada';
+import { Configuracoes } from './paginas/Configuracoes';
 import { ReceberPagamento } from './paginas/ReceberPagamento';
 import { ReciboPagamento } from './paginas/ReciboPagamento';
 import { Relatorios } from './paginas/Relatorios';
@@ -34,7 +35,7 @@ const rotas = createBrowserRouter([
       { path: '/recebimentos/:id', element: <ReciboPagamento /> },
       { path: '/familias', element: <EmConstrucao titulo="Famílias" /> },
       { path: '/relatorios', element: <Relatorios /> },
-      { path: '/configuracoes', element: <EmConstrucao titulo="Configurações" /> },
+      { path: '/configuracoes', element: <Configuracoes /> },
       { path: '/configuracoes/importar', element: <EmConstrucao titulo="Importar fichas do papel" /> },
       { path: '*', element: <NaoEncontrada /> },
     ],
