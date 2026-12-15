@@ -1,10 +1,10 @@
-import { Banknote, Check, CreditCard, QrCode, Smartphone, type LucideIcon } from 'lucide-react';
+import { Banknote, Check, CreditCard, QrCode, Smartphone, Ticket, type LucideIcon } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 
 import { caixaAtual, NOME_DA_FORMA, type FormaDePagamento } from '../api/caixa';
 import { ErroDaApi } from '../api/cliente';
-import { extratoDaCliente, receberPagamento, type ContaResumo, type ExtratoDaCliente, type ParcelaResumo } from '../api/crediario';
+import { creditoDaCliente, extratoDaCliente, receberPagamento, type ContaResumo, type ExtratoDaCliente, type ParcelaResumo } from '../api/crediario';
 import { obterVenda } from '../api/vendas';
 import { Cabecalho } from '../componentes/Cabecalho';
 import { CampoDinheiro } from '../componentes/CampoDinheiro';
@@ -49,6 +49,7 @@ export function ReceberPagamento() {
   const [extrato, setExtrato] = useState<ExtratoDaCliente | null>(null);
   const [caixaAberto, setCaixaAberto] = useState(true);
   const [descricoes, setDescricoes] = useState<Record<number, string | null>>({});
+  const [credito, setCredito] = useState(0);
 
   const [valor, setValor] = useState('');
   const [escolherCompra, setEscolherCompra] = useState(false);
@@ -72,6 +73,9 @@ export function ReceberPagamento() {
       .catch((e) => setErro(e instanceof ErroDaApi ? e.message : 'Não foi possível carregar a cliente.'));
     caixaAtual()
       .then((c) => setCaixaAberto(c !== null))
+      .catch(() => {});
+    creditoDaCliente(clienteId)
+      .then((c) => setCredito(c.saldo))
       .catch(() => {});
   }, [clienteId]);
 
@@ -109,6 +113,8 @@ export function ReceberPagamento() {
     if (valorPago === null || valorPago <= 0) erros.valor = 'Informe o valor.';
     else if (centavos(valorPago) > centavos(maximo))
       erros.valor = escolherCompra ? `Nesta compra faltam só ${reais(maximo)}.` : `Ela deve ${reais(maximo)} no total.`;
+    if (forma === 'CREDITO_DA_CLIENTE' && valorPago !== null && centavos(valorPago) > centavos(credito))
+      erros.valor = `O crédito da cliente é de ${reais(credito)}.`;
     if (recebido.trim() && valorRecebido === null) erros.recebido = 'Valor inválido.';
     else if (troco !== null && troco < 0) erros.recebido = 'O dinheiro recebido é menor que o valor pago.';
   }
@@ -118,7 +124,8 @@ export function ReceberPagamento() {
     setTentou(true);
     setErro(null);
     const valido =
-      valorPago !== null && valorPago > 0 && centavos(valorPago) <= centavos(maximo) && !(escolherCompra && contaId === null) && !(troco !== null && troco < 0) && !(recebido.trim() && valorRecebido === null);
+      valorPago !== null && valorPago > 0 && centavos(valorPago) <= centavos(maximo) &&
+      !(forma === 'CREDITO_DA_CLIENTE' && centavos(valorPago) > centavos(credito)) && !(escolherCompra && contaId === null) && !(troco !== null && troco < 0) && !(recebido.trim() && valorRecebido === null);
     if (!valido) return;
     setEnviando(true);
     try {
@@ -225,13 +232,33 @@ export function ReceberPagamento() {
                 <span className="rotulo" id="forma-rotulo">
                   Forma de pagamento
                 </span>
-                <div className="receber-formas" role="radiogroup" aria-labelledby="forma-rotulo">
+                <div role="radiogroup" aria-labelledby="forma-rotulo">
+                <div className="receber-formas">
                   {FORMAS.map(({ forma: f, icone: Icone }) => (
                     <button key={f} type="button" role="radio" aria-checked={forma === f} onClick={() => setForma(f)}>
                       <Icone size={20} aria-hidden="true" />
                       {NOME_DA_FORMA[f]}
                     </button>
                   ))}
+                </div>
+                {credito > 0 && (
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={forma === 'CREDITO_DA_CLIENTE'}
+                    className="receber-credito"
+                    onClick={() => {
+                      setForma('CREDITO_DA_CLIENTE');
+                      if (!valor) setValor(numeroBr(Math.min(credito, maximo)));
+                    }}
+                  >
+                    <Ticket size={20} aria-hidden="true" />
+                    <span>
+                      <strong>Crédito da cliente</strong>
+                      <span className="ajuda">Ela tem {reais(credito)} de crédito na loja (de devolução)</span>
+                    </span>
+                  </button>
+                )}
                 </div>
               </div>
 

@@ -1,11 +1,13 @@
 import { MessageCircle, Printer, Receipt } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 
 import { NOME_DA_FORMA } from '../api/caixa';
 import { ErroDaApi } from '../api/cliente';
-import { comprovanteDaVenda, type ComprovanteDeVenda } from '../api/vendas';
+import { obterConfiguracao } from '../api/configuracoes';
+import { comprovanteDaVenda, obterVenda, type ComprovanteDeVenda, type VendaResumo } from '../api/vendas';
 import { Cabecalho } from '../componentes/Cabecalho';
+import { DevolucaoDaVenda } from '../componentes/DevolucaoDaVenda';
 import { MensagemDeAviso, MensagemDeErro, MensagemDeSucesso } from '../componentes/Mensagens';
 import { LinhaDoRecibo, Recibo80mm } from '../componentes/Recibo80mm';
 import { data, dataHora, ehHoje, reais } from '../util/formato';
@@ -16,12 +18,24 @@ export function ComprovanteVenda() {
   const { id } = useParams();
   const [comprovante, setComprovante] = useState<ComprovanteDeVenda | null>(null);
   const [erro, setErro] = useState<string | null>(null);
+  const [venda, setVenda] = useState<VendaResumo | null>(null);
+  const [prazoTroca, setPrazoTroca] = useState<number | null>(null);
+
+  const carregarVenda = useCallback(() => {
+    obterVenda(Number(id))
+      .then(setVenda)
+      .catch(() => {});
+  }, [id]);
 
   useEffect(() => {
     comprovanteDaVenda(Number(id))
       .then(setComprovante)
       .catch((e) => setErro(e instanceof ErroDaApi ? e.message : 'Não foi possível carregar o comprovante.'));
-  }, [id]);
+    carregarVenda();
+    obterConfiguracao()
+      .then((c) => setPrazoTroca(c.prazoTrocaDias))
+      .catch(() => {});
+  }, [id, carregarVenda]);
 
   const voltar = { para: '/venda', texto: 'Lançar venda' };
   if (!comprovante) {
@@ -97,6 +111,10 @@ export function ComprovanteVenda() {
             Nova venda
           </Link>
         </section>
+
+        {!c.cancelada && venda && prazoTroca !== null && (
+          <DevolucaoDaVenda venda={venda} cliente={c.cliente} prazoTrocaDias={prazoTroca} aoDevolver={carregarVenda} />
+        )}
       </div>
     </>
   );

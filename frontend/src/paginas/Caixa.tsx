@@ -190,6 +190,9 @@ function CaixaAberto({ sessao, aoAtualizar }: { sessao: SessaoDeCaixa; aoAtualiz
           valor={reaisComSinal(saldoMovimentos)}
           detalhe={`${reais(sessao.totalSangrias)} saíram · ${reais(sessao.totalSuprimentos)} entraram`}
         />
+        {sessao.totalDevolvidoEmDinheiro > 0 && (
+          <Kpi rotulo="Devoluções em dinheiro" valor={'− ' + reais(sessao.totalDevolvidoEmDinheiro)} detalhe="Saíram da gaveta para as clientes" />
+        )}
       </section>
 
       <section className="cartao">
@@ -248,6 +251,12 @@ function CaixaAberto({ sessao, aoAtualizar }: { sessao: SessaoDeCaixa; aoAtualiz
               </tbody>
             </table>
           </div>
+          {sessao.totalDevolvidoEmDinheiro > 0 && (
+            <p className="ajuda caixa-formas-nota">
+              Na linha Dinheiro, as devoluções em dinheiro ({reais(sessao.totalDevolvidoEmDinheiro)}) já estão descontadas das vendas. O crédito da
+              cliente não entra em nenhum lugar: é um valor que ela já tinha na loja.
+            </p>
+          )}
         </section>
 
         <SangriasESuprimentos

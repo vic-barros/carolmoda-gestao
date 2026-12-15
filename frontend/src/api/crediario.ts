@@ -157,3 +157,25 @@ export function incluirNaFamilia(id: number, clienteId: number): Promise<Familia
 export function retirarDaFamilia(id: number, clienteId: number): Promise<FamiliaResumo> {
   return api.post<FamiliaResumo>(`/api/crediario/familias/${id}/membros/${clienteId}/remover`);
 }
+
+export interface MovimentoDoCredito {
+  id: number;
+  em: string;
+  tipo: 'DEVOLUCAO' | 'USO_EM_VENDA' | 'USO_EM_PAGAMENTO' | 'VENDA_CANCELADA' | 'PAGAMENTO_ESTORNADO';
+  descricao: string;
+  /** positivo quando entrou crédito, negativo quando foi usado */
+  valor: number;
+  vendaId: number | null;
+  recebimentoId: number | null;
+  registradoPor: number;
+}
+
+export interface CreditoDaCliente {
+  clienteId: number;
+  saldo: number;
+  movimentos: MovimentoDoCredito[];
+}
+
+export function creditoDaCliente(clienteId: number): Promise<CreditoDaCliente> {
+  return api.get<CreditoDaCliente>(`/api/crediario/clientes/${clienteId}/credito`);
+}

@@ -153,6 +153,7 @@ export function FecharCaixa() {
           <Linha nome="Recebido do crediário" valor={reais(sessao.totalRecebidoCrediario)} />
           <Linha nome="Sangrias" valor={'− ' + reais(sessao.totalSangrias)} />
           <Linha nome="Suprimentos" valor={reais(sessao.totalSuprimentos)} />
+          {sessao.totalDevolvidoEmDinheiro > 0 && <Linha nome="Devoluções em dinheiro" valor={'− ' + reais(sessao.totalDevolvidoEmDinheiro)} />}
           <p className="ajuda">Depois de fechado, nada mais entra neste caixa. Correções vão para o caixa do dia seguinte.</p>
           {erro && <MensagemDeErro>{erro}</MensagemDeErro>}
           <button type="submit" className="botao" disabled={enviando}>

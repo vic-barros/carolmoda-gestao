@@ -298,3 +298,25 @@ select.campo {
   border-radius: 10px;
   background: var(--cartao-suave);
 }
+
+.venda-cliente-credito {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--verde);
+}
+
+.venda-usar-credito {
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--marrom);
+  background: none;
+  border: 0;
+  padding: 0 2px;
+  text-decoration: underline;
+  cursor: pointer;
+}

@@ -119,3 +119,31 @@
   gap: 8px;
   justify-content: flex-end;
 }
+
+.ficha-verde {
+  color: var(--verde);
+}
+
+.ficha-credito-titulo h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ficha-credito-saldo {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ficha-credito-ajuda {
+  margin: 0;
+  padding: 0 20px 8px;
+}
+
+.ficha-credito-titulo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
