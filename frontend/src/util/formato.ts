@@ -111,3 +111,20 @@ export function agoraLocal(): string {
   const agora = new Date();
   return new Date(agora.getTime() - agora.getTimezoneOffset() * 60000).toISOString().substring(0, 19);
 }
+
+/** "12345678000190" → "12.345.678/0001-90" */
+export function cnpj(digitos: string | null | undefined): string {
+  if (!digitos) return '';
+  const d = digitos.replace(/\D/g, '');
+  return d.length === 14 ? `${d.slice(0, 2)}.${d.slice(2, 5)}.${d.slice(5, 8)}/${d.slice(8, 12)}-${d.slice(12)}` : digitos;
+}
+
+/** Vai pondo a máscara enquanto a usuária digita o CNPJ. */
+export function mascararCnpj(texto: string): string {
+  const d = texto.replace(/\D/g, '').slice(0, 14);
+  if (d.length <= 2) return d;
+  if (d.length <= 5) return `${d.slice(0, 2)}.${d.slice(2)}`;
+  if (d.length <= 8) return `${d.slice(0, 2)}.${d.slice(2, 5)}.${d.slice(5)}`;
+  if (d.length <= 12) return `${d.slice(0, 2)}.${d.slice(2, 5)}.${d.slice(5, 8)}/${d.slice(8)}`;
+  return `${d.slice(0, 2)}.${d.slice(2, 5)}.${d.slice(5, 8)}/${d.slice(8, 12)}-${d.slice(12)}`;
+}

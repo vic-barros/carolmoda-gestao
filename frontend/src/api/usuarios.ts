@@ -24,3 +24,23 @@ export function useNomesDasUsuarias(): (id: number | null | undefined) => string
   }, []);
   return (id) => (id == null ? '' : (nomes.get(id) ?? ''));
 }
+
+export function criarUsuaria(nome: string, login: string, senha: string): Promise<UsuarioResumo> {
+  return api.post<UsuarioResumo>('/api/usuarios', { nome, login, senha });
+}
+
+export function redefinirSenha(id: number, novaSenha: string): Promise<void> {
+  return api.put<void>(`/api/usuarios/${id}/senha`, { novaSenha });
+}
+
+export function trocarMinhaSenha(senhaAtual: string, novaSenha: string): Promise<void> {
+  return api.put<void>('/api/usuarios/minha-senha', { senhaAtual, novaSenha });
+}
+
+export function desativarUsuaria(id: number): Promise<void> {
+  return api.post<void>(`/api/usuarios/${id}/desativar`);
+}
+
+export function ativarUsuaria(id: number): Promise<void> {
+  return api.post<void>(`/api/usuarios/${id}/ativar`);
+}

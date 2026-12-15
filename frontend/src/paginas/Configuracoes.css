@@ -1,0 +1,224 @@
+.config {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  align-items: flex-start;
+}
+
+.config-principal {
+  flex: 3 1 600px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.config-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.config-lateral {
+  flex: 1 1 320px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.config-secao {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.config h2 {
+  font-size: 17px;
+}
+
+.config-secao p,
+.config-usuarias-topo p {
+  margin: 4px 0 0;
+}
+
+.config-grade {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.config-inteira {
+  grid-column: 1 / -1;
+}
+
+.config-dias {
+  max-width: 240px;
+}
+
+.config-marcacoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.config-marcacoes .ajuda {
+  font-weight: 600;
+}
+
+.config-marcacao {
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  border: 0;
+  cursor: pointer;
+}
+
+.config-marcacao:hover {
+  background: var(--areia);
+}
+
+.config textarea {
+  resize: vertical;
+}
+
+.config-balao {
+  background: #e7f3ea;
+  border-radius: 12px 12px 12px 4px;
+  padding: 12px 14px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #1f3a2b;
+  white-space: pre-line;
+}
+
+.config-secao .segmentado {
+  align-self: flex-start;
+}
+
+.config-usuarias {
+  overflow: hidden;
+}
+
+.config-usuarias-topo {
+  padding: 20px 20px 12px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+}
+
+.config-aviso {
+  padding: 0 20px 12px;
+}
+
+.config-acoes {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  align-items: center;
+}
+
+.config-nova-usuaria {
+  margin: 0 20px 16px;
+  padding: 14px;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  background: var(--cartao-suave);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.config-nova-botoes {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: flex-end;
+  align-items: center;
+}
+
+.config-nova-botoes .erro-campo {
+  margin-right: auto;
+}
+
+.config-senha {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+  align-items: center;
+}
+
+.config-senha .campo {
+  width: 160px;
+  min-height: 36px;
+  padding: 6px 10px;
+}
+
+.config-senha div {
+  display: flex;
+  gap: 8px;
+}
+
+.config-senha .erro-campo {
+  flex-basis: 100%;
+  text-align: right;
+}
+
+.config-backup {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 14px;
+}
+
+.config-backup > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.config-ok {
+  color: var(--verde);
+  flex: none;
+}
+
+.config-alerta {
+  color: var(--vermelho);
+  flex: none;
+}
+
+.config-ferramenta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  text-decoration: none;
+  color: var(--texto);
+}
+
+.config-ferramenta:hover {
+  background: var(--cartao-suave);
+  color: var(--texto);
+}
+
+.config-ferramenta > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+}
+
+@media (max-width: 760px) {
+  .config-grade,
+  .config-nova-usuaria {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
