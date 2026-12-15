@@ -43,8 +43,9 @@ export async function prepararCsrf(): Promise<void> {
 
 async function requisicao<T>(metodo: string, caminho: string, corpo?: unknown): Promise<T> {
   const cabecalhos: Record<string, string> = { Accept: 'application/json' };
-  if (corpo !== undefined) {
-    cabecalhos['Content-Type'] = 'application/json';
+  const ehArquivo = corpo instanceof FormData;
+  if (corpo !== undefined && !ehArquivo) {
+    cabecalhos['Content-Type'] = 'application/json'; // com FormData, o navegador põe o multipart sozinho
   }
   if (metodo !== 'GET') {
     await prepararCsrf();
@@ -60,7 +61,7 @@ async function requisicao<T>(metodo: string, caminho: string, corpo?: unknown): 
       method: metodo,
       headers: cabecalhos,
       credentials: 'same-origin',
-      body: corpo === undefined ? undefined : JSON.stringify(corpo),
+      body: corpo === undefined ? undefined : ehArquivo ? corpo : JSON.stringify(corpo),
     });
   } catch {
     throw new ErroDaApi(0, MENSAGEM_SEM_CONEXAO);
@@ -88,4 +89,10 @@ export const api = {
   post: <T>(caminho: string, corpo?: unknown) => requisicao<T>('POST', caminho, corpo),
   put: <T>(caminho: string, corpo?: unknown) => requisicao<T>('PUT', caminho, corpo),
   delete: <T>(caminho: string) => requisicao<T>('DELETE', caminho),
+  /** Envia um arquivo (multipart/form-data) no campo informado. */
+  enviarArquivo: <T>(caminho: string, campo: string, arquivo: File) => {
+    const formulario = new FormData();
+    formulario.append(campo, arquivo);
+    return requisicao<T>('POST', caminho, formulario);
+  },
 };
