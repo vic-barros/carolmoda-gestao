@@ -112,6 +112,37 @@ class FechamentoTests extends TesteDeApi {
 	}
 
 	@Test
+	void fechaSemConferirComOValorCalculado() throws Exception {
+		montarDia();
+		String corpo = enviar("/api/caixa/fechar", "{}")
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.situacao").value("FECHADA"))
+				.andExpect(jsonPath("$.destinos[0].esperado").value(160.00))
+				.andExpect(jsonPath("$.destinos[0].conferido").doesNotExist())
+				.andExpect(jsonPath("$.destinos[0].diferenca").doesNotExist())
+				.andExpect(jsonPath("$.destinos[2].conferido").doesNotExist())
+				.andReturn().getResponse().getContentAsString();
+		long id = Long.parseLong(corpo.replaceAll("^\\{\"id\":(\\d+).*$", "$1"));
+		// o esperado fica gravado no momento do fechamento
+		mvc.perform(get("/api/caixa/sessoes/" + id).session(sessao))
+				.andExpect(jsonPath("$.destinos[1].esperado").value(230.00))
+				.andExpect(jsonPath("$.destinos[1].conferido").doesNotExist());
+	}
+
+	@Test
+	void confereSoAGavetaEODemaisFicaSemConferencia() throws Exception {
+		montarDia();
+		enviar("/api/caixa/fechar", "{\"dinheiroNaGaveta\": 158}")
+				.andExpect(status().isUnprocessableContent());
+		enviar("/api/caixa/fechar", "{\"dinheiroNaGaveta\": 158, \"observacao\": \"Faltou troco\"}")
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.destinos[0].conferido").value(158.00))
+				.andExpect(jsonPath("$.destinos[0].diferenca").value(-2.00))
+				.andExpect(jsonPath("$.destinos[1].conferido").doesNotExist())
+				.andExpect(jsonPath("$.observacaoFechamento").value("Faltou troco"));
+	}
+
+	@Test
 	void naoFechaSemCaixaAberto() throws Exception {
 		enviar("/api/caixa/fechar", """
 				{"dinheiroNaGaveta": 0, "maquineta": 0, "contaCnpj": 0}""")
@@ -125,7 +156,7 @@ class FechamentoTests extends TesteDeApi {
 		enviar("/api/caixa/fechar", """
 				{"maquineta": -1, "contaCnpj": 0.001}""")
 				.andExpect(status().isBadRequest())
-				.andExpect(jsonPath("$.campos.dinheiroNaGaveta").value("Informe o dinheiro contado na gaveta."))
+				.andExpect(jsonPath("$.campos.dinheiroNaGaveta").doesNotExist())
 				.andExpect(jsonPath("$.campos.maquineta").value("O valor não pode ser negativo."))
 				.andExpect(jsonPath("$.campos.contaCnpj").value("Use no máximo 2 casas decimais."));
 	}

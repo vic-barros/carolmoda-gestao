@@ -142,16 +142,17 @@ public class CaixaService {
 	}
 
 	/**
-	 * Fecha o caixa comparando o esperado com o conferido em cada destino (RF29). Diferenças são aceitas
-	 * e ficam registradas, mas exigem uma explicação na observação.
+	 * Fecha o caixa (RF29). A conferência é opcional por destino: o que vier em branco fecha com o valor calculado
+	 * pelo sistema, sem conferência. O que for conferido é comparado com o esperado; diferenças são aceitas e
+	 * ficam registradas, mas exigem uma explicação na observação.
 	 */
 	public SessaoDeCaixaResumo fechar(FechamentoDeCaixa conferido) {
 		SessaoCaixa sessao = sessaoAbertaTravada();
 		Map<DestinoDoDinheiro, BigDecimal> esperado = apurar(sessao).esperadoPorDestino();
-		Map<DestinoDoDinheiro, BigDecimal> informado = Map.of(
-				DestinoDoDinheiro.GAVETA, Dinheiro.normalizar(conferido.dinheiroNaGaveta()),
-				DestinoDoDinheiro.MAQUINETA, Dinheiro.normalizar(conferido.maquineta()),
-				DestinoDoDinheiro.CONTA_CNPJ, Dinheiro.normalizar(conferido.contaCnpj()));
+		Map<DestinoDoDinheiro, BigDecimal> informado = new EnumMap<>(DestinoDoDinheiro.class);
+		informado.put(DestinoDoDinheiro.GAVETA, normalizarOuNulo(conferido.dinheiroNaGaveta()));
+		informado.put(DestinoDoDinheiro.MAQUINETA, normalizarOuNulo(conferido.maquineta()));
+		informado.put(DestinoDoDinheiro.CONTA_CNPJ, normalizarOuNulo(conferido.contaCnpj()));
 
 		List<ConferenciaCaixa> lista = new ArrayList<>();
 		for (DestinoDoDinheiro destino : DestinoDoDinheiro.values()) {
@@ -167,6 +168,10 @@ public class CaixaService {
 		sessao.fechar(usuarioAtual.obter().id(), observacao);
 		eventos.publishEvent(new CaixaFechado(sessao.getId(), sessao.getFechadaEm()));
 		return resumo(sessao);
+	}
+
+	private static BigDecimal normalizarOuNulo(BigDecimal valor) {
+		return valor == null ? null : Dinheiro.normalizar(valor);
 	}
 
 	private SessaoCaixa sessaoAbertaTravada() {

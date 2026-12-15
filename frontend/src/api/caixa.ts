@@ -67,10 +67,11 @@ export interface SessaoDeCaixa {
   movimentos: MovimentoDeCaixa[];
 }
 
+/** Valores conferidos no fechamento; o que ficar de fora fecha com o valor calculado pelo sistema. */
 export interface Fechamento {
-  dinheiroNaGaveta: number;
-  maquineta: number;
-  contaCnpj: number;
+  dinheiroNaGaveta?: number;
+  maquineta?: number;
+  contaCnpj?: number;
   observacao: string;
 }
 

@@ -37,7 +37,7 @@ O sistema roda **no próprio computador do balcão e funciona sem internet**. A 
 - **Vendas:** lançamento com valor e forma de pagamento (dinheiro, débito, crédito, Pix na maquineta, Pix no CNPJ, crediário), pagamento misto e troco
 - **Crediário:** contas em até 4x, recebimento em qualquer forma, devolução com crédito e cartão de troca
 - **Notificações:** parcelas vencidas, vencendo hoje e a vencer, com lembrete por WhatsApp
-- **Caixa:** abertura, sangria, suprimento e fechamento conferido por destino (gaveta, maquineta, conta bancária)
+- **Caixa:** abertura, sangria, suprimento e fechamento com os valores do sistema ou conferido por destino (gaveta, maquineta, conta bancária)
 - **Backup:** cópia diária automática no computador e na nuvem
 
 ## Tecnologias

@@ -100,7 +100,9 @@ function CaixaFechado({ fechado, aoAbrir }: { fechado?: SessaoDeCaixa; aoAbrir: 
       <Cabecalho titulo="Caixa" subtitulo="O caixa está fechado" />
       {fechado && (
         <MensagemDeSucesso>
-          Caixa fechado às {hora(fechado.fechadaEm!)}. O backup do dia foi iniciado.
+          Caixa fechado às {hora(fechado.fechadaEm!)}
+          {fechado.destinos.every((d) => d.conferido === null) ? ' com os valores do sistema' : ''}. O backup do dia foi
+          iniciado.
           {comDiferenca.length > 0 &&
             ' Diferenças: ' +
               comDiferenca.map((d) => `${NOME_DO_DESTINO[d.destino]} ${reaisComSinal(d.diferenca!)}`).join(', ') +
