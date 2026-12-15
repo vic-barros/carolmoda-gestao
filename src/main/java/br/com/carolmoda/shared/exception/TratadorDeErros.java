@@ -13,6 +13,8 @@ import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
@@ -55,6 +57,18 @@ class TratadorDeErros {
 	@ResponseStatus(HttpStatus.BAD_REQUEST)
 	ErroApi tipoInvalido(MethodArgumentTypeMismatchException e) {
 		return ErroApi.de("O valor \"" + e.getValue() + "\" não é válido para " + e.getName() + ".");
+	}
+
+	@ExceptionHandler(MaxUploadSizeExceededException.class)
+	@ResponseStatus(HttpStatus.CONTENT_TOO_LARGE)
+	ErroApi arquivoGrandeDemais(MaxUploadSizeExceededException e) {
+		return ErroApi.de("O arquivo é grande demais (o limite é 5 MB).");
+	}
+
+	@ExceptionHandler(MissingServletRequestPartException.class)
+	@ResponseStatus(HttpStatus.BAD_REQUEST)
+	ErroApi semArquivo(MissingServletRequestPartException e) {
+		return ErroApi.de("Escolha o arquivo para enviar.");
 	}
 
 	@ExceptionHandler(RegraDeNegocioException.class)

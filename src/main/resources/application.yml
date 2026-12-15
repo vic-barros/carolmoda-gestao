@@ -32,6 +32,12 @@ spring:
   jackson:
     time-zone: America/Sao_Paulo
 
+  servlet:
+    multipart:
+      # Planilha das fichas em papel (importação): poucas centenas de linhas cabem em bem menos que isso.
+      max-file-size: 5MB
+      max-request-size: 6MB
+
 server:
   port: ${SERVER_PORT:8080}
   servlet:

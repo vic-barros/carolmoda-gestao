@@ -80,6 +80,11 @@
             <version>0.20.4</version>
         </dependency>
         <dependency>
+            <groupId>org.dhatim</groupId>
+            <artifactId>fastexcel-reader</artifactId>
+            <version>0.20.4</version>
+        </dependency>
+        <dependency>
             <groupId>com.github.librepdf</groupId>
             <artifactId>openpdf</artifactId>
             <!-- a 4.x exige Java 25; a 3.0.x roda no Java 21 -->

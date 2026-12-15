@@ -16,7 +16,7 @@ public interface ParcelaRepository extends JpaRepository<Parcela, Long> {
 			select p from Parcela p join fetch p.conta c
 			where c.situacao = :situacao and p.vencimento between :de and :ate
 			  and (:clienteId is null or c.clienteId = :clienteId)
-			order by p.vencimento, c.criadaEm, c.id, p.numero""")
+			order by p.vencimento, c.dataDaCompra, c.criadaEm, c.id, p.numero""")
 	List<Parcela> doPeriodo(LocalDate de, LocalDate ate, Long clienteId, ContaCrediario.Situacao situacao);
 
 }

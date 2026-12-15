@@ -43,6 +43,11 @@ public class ContaCrediario {
 		ABERTA, CANCELADA
 	}
 
+	/** De onde veio a conta: de uma venda lançada no sistema ou de uma ficha em papel importada (RF37). */
+	public enum Origem {
+		VENDA, PAPEL
+	}
+
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
@@ -50,8 +55,23 @@ public class ContaCrediario {
 	@Column(name = "cliente_id", nullable = false, updatable = false)
 	private Long clienteId;
 
-	@Column(name = "venda_id", nullable = false, updatable = false)
+	/** {@code null} nas contas que vieram do papel. */
+	@Column(name = "venda_id", updatable = false)
 	private Long vendaId;
+
+	@Enumerated(EnumType.STRING)
+	@Column(nullable = false, length = 10, updatable = false)
+	private Origem origem;
+
+	@Column(name = "data_da_compra", nullable = false, updatable = false)
+	private LocalDate dataDaCompra;
+
+	/** O que comprou, nas contas do papel. Nas de venda a descrição fica na venda. */
+	@Column(length = 200, updatable = false)
+	private String descricao;
+
+	@Column(name = "importacao_id", updatable = false)
+	private Long importacaoId;
 
 	@Column(name = "valor_total", nullable = false, precision = 12, scale = 2, updatable = false)
 	private BigDecimal valorTotal;
@@ -105,6 +125,8 @@ public class ContaCrediario {
 		}
 		this.clienteId = clienteId;
 		this.vendaId = vendaId;
+		this.origem = Origem.VENDA;
+		this.dataDaCompra = hoje;
 		this.valorTotal = valorTotal;
 		this.numeroParcelas = numeroParcelas;
 		this.primeiroVencimento = primeiroVencimento;
@@ -116,6 +138,34 @@ public class ContaCrediario {
 		for (int i = 0; i < numeroParcelas; i++) {
 			parcelas.add(new Parcela(this, i + 1, vencimento(primeiroVencimento, i, intervaloDias), valores.get(i)));
 		}
+	}
+
+	/**
+	 * Conta de uma ficha em papel (RF37): uma parcela só, com o que a cliente ainda deve. Ao contrário da
+	 * venda, o vencimento pode já ter passado: a dívida antiga entra no sistema como vencida.
+	 */
+	public static ContaCrediario doPapel(Long clienteId, Long importacaoId, LocalDate dataDaCompra, String descricao,
+			BigDecimal valorEmAberto, LocalDate vencimento, Long idUsuaria) {
+		if (valorEmAberto.signum() <= 0) {
+			throw new RegraDeNegocioException("O valor em aberto precisa ser maior que zero.");
+		}
+		if (vencimento.isBefore(dataDaCompra)) {
+			throw new RegraDeNegocioException("O vencimento não pode ser antes da data da compra.");
+		}
+		ContaCrediario conta = new ContaCrediario();
+		conta.clienteId = clienteId;
+		conta.origem = Origem.PAPEL;
+		conta.importacaoId = importacaoId;
+		conta.dataDaCompra = dataDaCompra;
+		conta.descricao = descricao;
+		conta.valorTotal = valorEmAberto;
+		conta.numeroParcelas = 1;
+		conta.primeiroVencimento = vencimento;
+		conta.situacao = Situacao.ABERTA;
+		conta.criadaEm = LocalDateTime.now();
+		conta.criadaPor = idUsuaria;
+		conta.parcelas.add(new Parcela(conta, 1, vencimento, valorEmAberto));
+		return conta;
 	}
 
 	/**

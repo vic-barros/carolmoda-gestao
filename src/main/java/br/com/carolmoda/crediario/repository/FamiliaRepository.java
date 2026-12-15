@@ -13,4 +13,6 @@ public interface FamiliaRepository extends JpaRepository<Familia, Long> {
 	@Query("select f from Familia f where :termo = '' or f.nomeBusca like concat('%', :termo, '%') order by f.nomeBusca")
 	List<Familia> buscar(String termo);
 
+	List<Familia> findByNomeBuscaOrderByIdAsc(String nomeBusca);
+
 }
