@@ -1,0 +1,45 @@
+<!--
+  Serviço do Windows do Sistema Carol Moda (WinSW 2.12).
+  Fica em C:\CarolModa, ao lado de carolmoda-servico.exe (o WinSW-x64.exe renomeado),
+  do carolmoda-gestao.jar e do .env.
+
+  Instalar (PowerShell como administrador, na pasta C:\CarolModa):
+    .\carolmoda-servico.exe install
+    .\carolmoda-servico.exe start
+  Outros comandos: stop, restart, status, uninstall.
+-->
+<service>
+  <id>carolmoda</id>
+  <name>Carol Moda</name>
+  <description>Sistema de caixa e crediário da Carol Moda. Abra http://localhost:8080 no navegador.</description>
+
+  <!-- Java 21 (Eclipse Temurin). O instalador do Temurin cria o JAVA_HOME quando a opção é marcada. -->
+  <executable>%JAVA_HOME%\bin\java.exe</executable>
+  <!--
+    -Xms/-Xmx: até 512 MB de memória para o sistema (o computador tem 8 GB).
+    server.address=127.0.0.1: o sistema só atende o próprio computador, não a rede.
+  -->
+  <arguments>-Xms256m -Xmx512m -Dfile.encoding=UTF-8 -Duser.timezone=America/Sao_Paulo -Dserver.address=127.0.0.1 -jar "%BASE%\carolmoda-gestao.jar"</arguments>
+  <!-- O sistema lê o .env da pasta em que roda. -->
+  <workingdirectory>%BASE%</workingdirectory>
+
+  <!-- Liga sozinho com o Windows, depois do PostgreSQL. Confira o nome do serviço do PostgreSQL em services.msc. -->
+  <startmode>Automatic</startmode>
+  <delayedAutoStart/>
+  <depend>postgresql-x64-18</depend>
+
+  <!-- Se cair, tenta de novo: em 10 s, depois em 1 min. -->
+  <onfailure action="restart" delay="10 sec"/>
+  <onfailure action="restart" delay="60 sec"/>
+  <resetfailure>1 hour</resetfailure>
+
+  <!-- Tempo para terminar o que está fazendo (um backup, por exemplo) antes de parar. -->
+  <stoptimeout>30 sec</stoptimeout>
+
+  <!-- Registro em C:\CarolModa\logs: arquivos de até 10 MB, guarda os 8 últimos. -->
+  <logpath>%BASE%\logs</logpath>
+  <log mode="roll-by-size">
+    <sizeThreshold>10240</sizeThreshold>
+    <keepFiles>8</keepFiles>
+  </log>
+</service>

@@ -60,11 +60,11 @@ carolmoda:
   backup:
     # Pasta do backup neste computador.
     pasta: ${BACKUP_PASTA:backups}
-    # Pasta que o Google Drive para computador sincroniza (ex.: G:/Meu Drive/Carol Moda/Backups). Vazio = sem nuvem.
+    # Pasta espelhada do Google Drive para computador (ex.: C:/Users/Loja/Meu Drive/Carol Moda/Backups). Vazio = sem nuvem.
     pasta-nuvem: ${BACKUP_PASTA_NUVEM:}
     # Pasta no HD externo (ex.: E:/Backups Carol Moda). Vazio = sem HD. HD desligado não é erro.
     pasta-hd: ${BACKUP_PASTA_HD:}
-    # Caminho do pg_dump do PostgreSQL (no Windows: C:/Program Files/PostgreSQL/17/bin/pg_dump.exe).
+    # Caminho do pg_dump do PostgreSQL (no Windows: C:/Program Files/PostgreSQL/18/bin/pg_dump.exe).
     pg-dump: ${PG_DUMP:pg_dump}
     # Quantos backups guardar em cada pasta; os mais antigos são apagados.
     manter: ${BACKUP_MANTER:30}
