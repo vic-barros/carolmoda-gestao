@@ -196,7 +196,7 @@ class ImportacaoTests extends TesteDeApi {
 			ws.value(2, 0, "Luana Batista");
 			ws.value(2, 1, 79998124420L);
 			ws.value(2, 5, segunda);
-			ws.value(2, 7, 150.0);
+			ws.value(2, 7, 149.9 + 0.1); // 150.00000000000003 no ponto flutuante
 		}
 		return saida.toByteArray();
 	}

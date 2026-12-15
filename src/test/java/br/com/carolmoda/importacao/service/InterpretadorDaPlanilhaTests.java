@@ -31,6 +31,13 @@ class InterpretadorDaPlanilhaTests {
 	}
 
 	@Test
+	void tiraORuidoDoPontoFlutuanteDoExcel() {
+		assertThat(InterpretadorDaPlanilha.semRuidoDoExcel(new BigDecimal("89.900000000000006"))).isEqualTo("89.90");
+		assertThat(InterpretadorDaPlanilha.semRuidoDoExcel(new BigDecimal("45.5"))).isEqualTo("45.50");
+		assertThat(InterpretadorDaPlanilha.semRuidoDoExcel(new BigDecimal("10.555"))).isEqualTo("10.555");
+	}
+
+	@Test
 	void confereOsDigitosDoCpf() {
 		assertThat(InterpretadorDaPlanilha.cpfValido("52998224725")).isTrue();
 		assertThat(InterpretadorDaPlanilha.cpfValido("11144477735")).isTrue();

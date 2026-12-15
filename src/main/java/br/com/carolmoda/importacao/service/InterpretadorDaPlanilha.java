@@ -1,6 +1,7 @@
 package br.com.carolmoda.importacao.service;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.DateTimeException;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -38,6 +39,7 @@ class InterpretadorDaPlanilha {
 
 	private static final int LINHAS_PROCURANDO_TITULOS = 10;
 	private static final BigDecimal VALOR_MAXIMO = new BigDecimal("100000");
+	private static final BigDecimal RUIDO_DO_EXCEL = new BigDecimal("0.000001");
 	private static final LocalDate DATA_MAIS_ANTIGA = LocalDate.of(2000, 1, 1);
 	/** No Excel, data é o número de dias desde 30/12/1899 (o "dia zero" do Excel). */
 	private static final LocalDate DIA_ZERO_DO_EXCEL = LocalDate.of(1899, 12, 30);
@@ -281,7 +283,7 @@ class InterpretadorDaPlanilha {
 			if (c.vazia()) {
 				return null;
 			}
-			BigDecimal valor = c.numero() != null ? c.numero() : lerDinheiro(c.texto());
+			BigDecimal valor = c.numero() != null ? semRuidoDoExcel(c.numero()) : lerDinheiro(c.texto());
 			if (valor == null) {
 				erro(coluna, "Não entendi o valor \"%s\". Use só números, como 150,00.".formatted(c.texto().strip()));
 				return null;
@@ -292,6 +294,16 @@ class InterpretadorDaPlanilha {
 			}
 			return valor.setScale(2);
 		}
+	}
+
+	/**
+	 * O Excel guarda número como ponto flutuante: 89,90 chega como 89.900000000000006. Se a diferença para o valor
+	 * com centavos for só esse ruído, fica o valor com centavos; senão, volta como veio (e a regra das 2 casas
+	 * recusa, como 10,555).
+	 */
+	static BigDecimal semRuidoDoExcel(BigDecimal numero) {
+		BigDecimal comCentavos = numero.setScale(2, RoundingMode.HALF_UP);
+		return numero.subtract(comCentavos).abs().compareTo(RUIDO_DO_EXCEL) < 0 ? comCentavos : numero;
 	}
 
 	/**
