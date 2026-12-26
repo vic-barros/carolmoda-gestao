@@ -12,18 +12,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import br.com.carolmoda.crediario.dto.CompraDoPapel;
-import br.com.carolmoda.crediario.dto.ConferenciaDaFicha;
 import br.com.carolmoda.crediario.dto.ConferenciaDaFicha.ErroDeLinha;
+import br.com.carolmoda.crediario.dto.ConferenciaDaFicha;
 import br.com.carolmoda.crediario.dto.FichaDoPapel;
 import br.com.carolmoda.crediario.dto.GravacaoDoPapel;
-import br.com.carolmoda.crediario.model.Cliente;
 import br.com.carolmoda.crediario.model.Cliente.DadosDaCliente;
+import br.com.carolmoda.crediario.model.Cliente;
 import br.com.carolmoda.crediario.model.ContaCrediario;
 import br.com.carolmoda.crediario.model.Familia;
-import br.com.carolmoda.crediario.repository.ClienteRepository;
-import br.com.carolmoda.crediario.repository.ContaCrediarioRepository;
-import br.com.carolmoda.crediario.repository.FamiliaRepository;
-import br.com.carolmoda.seguranca.service.UsuarioAtual;
 import br.com.carolmoda.shared.exception.RegraDeNegocioException;
 import br.com.carolmoda.shared.util.Datas;
 import br.com.carolmoda.shared.util.Dinheiro;
@@ -31,7 +27,8 @@ import br.com.carolmoda.shared.util.Texto;
 import lombok.RequiredArgsConstructor;
 
 /**
- * Fichas do crediário em papel (RF37): confere contra o que já está cadastrado e grava.
+ * Fichas do crediário em papel (RF37): confere contra o que já está cadastrado e grava. É o caso de uso que o módulo
+ * de importação chama; cada parte é gravada pelo seu dono (cadastro, família, crediário), numa transação só.
  * <p>
  * Ler o arquivo é trabalho do módulo de importação; aqui só entram fichas já lidas, com os dados no formato certo.
  * A conferência e a gravação usam o mesmo {@link #resolver} para que o que a usuária viu na conferência seja
@@ -44,10 +41,9 @@ public class ImportacaoDoCrediario {
 
 	static final String OBSERVACAO_DA_CLIENTE_NOVA = "Cadastrada pela importação das fichas em papel.";
 
-	private final ClienteRepository clientes;
-	private final FamiliaRepository familias;
-	private final ContaCrediarioRepository contas;
-	private final UsuarioAtual usuarioAtual;
+	private final ClienteService clientes;
+	private final FamiliaService familias;
+	private final CrediarioService crediario;
 
 	/** Confere cada ficha contra o banco, sem gravar nada. A lista volta na mesma ordem das fichas. */
 	@Transactional(readOnly = true)
@@ -66,7 +62,6 @@ public class ImportacaoDoCrediario {
 			throw new RegraDeNegocioException("A planilha tem problemas em %d %s. Confira de novo antes de importar."
 					.formatted(comErro, comErro == 1 ? "cliente" : "clientes"));
 		}
-		Long idUsuaria = usuarioAtual.obter().id();
 		Map<String, Familia> familiasCriadas = new HashMap<>();
 		int novas = 0;
 		int compras = 0;
@@ -76,22 +71,22 @@ public class ImportacaoDoCrediario {
 			if (r.existente() != null) {
 				cliente = r.existente();
 				if (!cliente.isAtivo()) {
-					cliente.reativar(idUsuaria);
+					clientes.reativar(cliente.getId());
 				}
 			} else {
-				cliente = clientes.save(new Cliente(new DadosDaCliente(f.nome(), f.cpf(), f.telefone(), f.endereco(),
-						OBSERVACAO_DA_CLIENTE_NOVA), idUsuaria));
+				cliente = clientes.cadastrarDoPapel(new DadosDaCliente(f.nome(), f.cpf(), f.telefone(), f.endereco(),
+						OBSERVACAO_DA_CLIENTE_NOVA));
 				novas++;
 			}
 			if (f.familia() != null && cliente.getFamiliaId() == null) {
 				Familia familia = r.familia() != null ? r.familia()
 						: familiasCriadas.computeIfAbsent(Texto.paraBusca(f.familia()),
-								chave -> familias.save(new Familia(f.familia(), idUsuaria)));
-				cliente.entrarNaFamilia(familia.getId(), idUsuaria);
+								chave -> familias.criar(f.familia()));
+				clientes.entrarNaFamilia(cliente.getId(), familia.getId());
 			}
 			for (CompraDoPapel c : f.compras()) {
-				contas.save(ContaCrediario.doPapel(cliente.getId(), importacaoId, c.dataDaCompra(), c.descricao(),
-						Dinheiro.normalizar(c.valorEmAberto()), c.vencimento(), idUsuaria));
+				crediario.importarCompraDoPapel(cliente.getId(), importacaoId, c.dataDaCompra(), c.descricao(),
+						c.valorEmAberto(), c.vencimento());
 				compras++;
 			}
 		}
@@ -128,10 +123,9 @@ public class ImportacaoDoCrediario {
 			Familia familia = null;
 			boolean familiaNova = false;
 			if (f.familia() != null) {
-				Optional<Familia> achada = familias.findByNomeBuscaOrderByIdAsc(Texto.paraBusca(f.familia())).stream()
-						.findFirst();
+				Optional<Familia> achada = familias.porNome(f.familia());
 				if (existente != null && existente.getFamiliaId() != null) {
-					Familia atual = familias.findById(existente.getFamiliaId()).orElse(null);
+					Familia atual = familias.porId(existente.getFamiliaId()).orElse(null);
 					if (atual != null && !Texto.paraBusca(atual.getNome()).equals(Texto.paraBusca(f.familia()))) {
 						avisos.add("Já é da família \"%s\" e continua nela; a família da planilha fica de fora."
 								.formatted(atual.getNome()));
@@ -158,7 +152,7 @@ public class ImportacaoDoCrediario {
 	 */
 	private Cliente acharCliente(FichaDoPapel f, List<String> avisos) {
 		if (f.cpf() != null) {
-			Optional<Cliente> peloCpf = clientes.findByCpf(f.cpf());
+			Optional<Cliente> peloCpf = clientes.porCpf(f.cpf());
 			if (peloCpf.isPresent()) {
 				Cliente c = peloCpf.get();
 				if (!Texto.paraBusca(c.getNome()).equals(Texto.paraBusca(f.nome()))) {
@@ -167,7 +161,7 @@ public class ImportacaoDoCrediario {
 				return c;
 			}
 		}
-		List<Cliente> peloTelefone = clientes.findByTelefone(f.telefone());
+		List<Cliente> peloTelefone = clientes.porTelefone(f.telefone());
 		for (Cliente c : peloTelefone) {
 			if (Texto.paraBusca(c.getNome()).equals(Texto.paraBusca(f.nome()))) {
 				if (f.cpf() != null && c.getCpf() != null && !c.getCpf().equals(f.cpf())) {
@@ -185,7 +179,7 @@ public class ImportacaoDoCrediario {
 
 	/** A mesma compra (dia e valor) já importada antes para esta cliente: não entra de novo. */
 	private List<ErroDeLinha> comprasJaImportadas(Cliente cliente, FichaDoPapel f) {
-		List<ContaCrediario> doPapel = contas.findByClienteIdAndOrigem(cliente.getId(), ContaCrediario.Origem.PAPEL);
+		List<ContaCrediario> doPapel = crediario.comprasDoPapel(cliente.getId());
 		List<ErroDeLinha> erros = new ArrayList<>();
 		for (CompraDoPapel c : f.compras()) {
 			boolean repetida = doPapel.stream().anyMatch(k -> k.getDataDaCompra().equals(c.dataDaCompra())

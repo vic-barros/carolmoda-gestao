@@ -31,7 +31,8 @@ Dentro de cada módulo, o código é separado por camada:
 | Subpacote | O que fica | Visível para outros módulos? |
 |---|---|---|
 | `controller` | controllers REST, sob `/api/...` | não |
-| `service` | regras de negócio e transações | **sim** (`@NamedInterface("service")`) |
+| `casodeuso` | fluxos que juntam vários services numa transação (`RegistrarVenda`, `ReceberPagamento`) | não |
+| `service` | services de domínio (regras de uma entidade) e consultas de leitura (`Consulta...`) | **sim** (`@NamedInterface("service")`) |
 | `dto` | records de entrada e saída da API | **sim** (`@NamedInterface("dto")`) |
 | `model` | entidades JPA e enums do domínio | não |
 | `repository` | repositórios Spring Data | não |
@@ -41,6 +42,17 @@ Dentro de cada módulo, o código é separado por camada:
   alguém importar `model`, `repository`, `controller` ou `config` de outro módulo.
 - Ao criar `service` ou `dto` num módulo novo, adicionar o `package-info.java` com `@NamedInterface`.
 - Records de requisição ficam em `dto`, não aninhados no controller.
+- **Quem fala com quem** (de cima para baixo, nunca na horizontal):
+  - `controller` chama casos de uso (para gravar) e consultas (para mostrar).
+  - **Caso de uso** (`casodeuso`, método `executar`, `@Transactional`): orquestra os services de domínio de um
+    fluxo. Lendo o método, dá para entender o fluxo inteiro. Não usa repositório.
+  - **Service de domínio** (`ClienteService`, `CrediarioService`, `VendaService`...): regras de uma entidade e
+    **único dono do seu repositório**. Não chama outro service de domínio; quando parece precisar, há um caso de
+    uso escondido. Oferece métodos em lote e por uso (`porIds`, `situacoes`, `exigirAtiva`).
+  - **Consulta** (`ConsultaDeVendas`, `ConsultaDoCrediario`, `ConsultaDeClientes`, `*NoCaixa`): só leitura
+    (`@Transactional(readOnly = true)`), pode ler os repositórios do próprio módulo direto para montar uma tela em
+    poucas consultas e pede a outros services o que for de outro domínio. Nunca grava.
+  - O que outro módulo chama fica em `service` (ex.: `ImportacaoDoCrediario`, chamado pela importação).
 - `shared` é módulo aberto (todos usam): `shared.dto` (`Pagina`, `ErroApi`), `shared.exception`
   (exceções de negócio e `TratadorDeErros`), `shared.util` (`Texto`, `Dinheiro`, `Datas`, `WhatsApp`).
 

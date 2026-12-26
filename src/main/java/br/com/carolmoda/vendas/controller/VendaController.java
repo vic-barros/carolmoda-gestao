@@ -15,6 +15,9 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import br.com.carolmoda.vendas.casodeuso.CancelarVenda;
+import br.com.carolmoda.vendas.casodeuso.DevolverVenda;
+import br.com.carolmoda.vendas.casodeuso.RegistrarVenda;
 import br.com.carolmoda.vendas.dto.CancelamentoDeVenda;
 import br.com.carolmoda.vendas.dto.ComprovanteDeVenda;
 import br.com.carolmoda.vendas.dto.DevolucaoResumo;
@@ -22,7 +25,7 @@ import br.com.carolmoda.vendas.dto.NovaDevolucao;
 import br.com.carolmoda.vendas.dto.NovaVenda;
 import br.com.carolmoda.vendas.dto.VendaResumo;
 import br.com.carolmoda.vendas.dto.VendasDoDia;
-import br.com.carolmoda.vendas.service.VendaService;
+import br.com.carolmoda.vendas.service.ConsultaDeVendas;
 import lombok.RequiredArgsConstructor;
 
 @RestController
@@ -30,12 +33,15 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 class VendaController {
 
-	private final VendaService vendas;
+	private final ConsultaDeVendas vendas;
+	private final RegistrarVenda registrarVenda;
+	private final CancelarVenda cancelarVenda;
+	private final DevolverVenda devolverVenda;
 
 	@PostMapping
 	@ResponseStatus(HttpStatus.CREATED)
 	VendaResumo registrar(@Valid @RequestBody NovaVenda nova) {
-		return vendas.registrar(nova);
+		return registrarVenda.executar(nova);
 	}
 
 	/** Vendas de um dia ({@code ?data=2027-01-12}); sem a data, as de hoje. */
@@ -59,12 +65,12 @@ class VendaController {
 	@PostMapping("/{id}/devolucoes")
 	@ResponseStatus(HttpStatus.CREATED)
 	DevolucaoResumo devolver(@PathVariable Long id, @Valid @RequestBody NovaDevolucao devolucao) {
-		return vendas.devolver(id, devolucao);
+		return devolverVenda.executar(id, devolucao);
 	}
 
 	@PostMapping("/{id}/cancelar")
 	VendaResumo cancelar(@PathVariable Long id, @Valid @RequestBody CancelamentoDeVenda cancelamento) {
-		return vendas.cancelar(id, cancelamento.motivo());
+		return cancelarVenda.executar(id, cancelamento.motivo());
 	}
 
 }

@@ -9,10 +9,8 @@ import br.com.carolmoda.crediario.dto.CreditoDaCliente;
 import br.com.carolmoda.crediario.dto.MovimentoDoCredito;
 import br.com.carolmoda.crediario.model.MovimentoDeCredito;
 import br.com.carolmoda.crediario.model.TipoDeCredito;
-import br.com.carolmoda.crediario.repository.ClienteRepository;
 import br.com.carolmoda.crediario.repository.MovimentoDeCreditoRepository;
 import br.com.carolmoda.seguranca.service.UsuarioAtual;
-import br.com.carolmoda.shared.exception.RecursoNaoEncontradoException;
 import br.com.carolmoda.shared.exception.RegraDeNegocioException;
 import br.com.carolmoda.shared.util.Dinheiro;
 import lombok.RequiredArgsConstructor;
@@ -27,7 +25,6 @@ import lombok.RequiredArgsConstructor;
 public class CreditoService {
 
 	private final MovimentoDeCreditoRepository movimentos;
-	private final ClienteRepository clientes;
 	private final UsuarioAtual usuarioAtual;
 
 	@Transactional(readOnly = true)
@@ -35,11 +32,9 @@ public class CreditoService {
 		return Dinheiro.normalizar(movimentos.saldo(clienteId));
 	}
 
+	/** Saldo e movimentos do crédito. A cliente é conferida por quem chama ({@link ConsultaDoCrediario}). */
 	@Transactional(readOnly = true)
 	public CreditoDaCliente extrato(Long clienteId) {
-		if (!clientes.existsById(clienteId)) {
-			throw new RecursoNaoEncontradoException("Cliente não encontrada.");
-		}
 		return new CreditoDaCliente(clienteId, saldo(clienteId),
 				movimentos.findByClienteIdOrderByRegistradoEmDescIdDesc(clienteId).stream().map(CreditoService::resumo).toList());
 	}
@@ -76,13 +71,13 @@ public class CreditoService {
 	}
 
 	/** Usa o crédito para pagar parcelas do crediário. */
-	void usarEmPagamento(Long clienteId, Long recebimentoId, BigDecimal valor) {
+	public void usarEmPagamento(Long clienteId, Long recebimentoId, BigDecimal valor) {
 		movimentos.save(new MovimentoDeCredito(clienteId, TipoDeCredito.USO_EM_PAGAMENTO, valor.negate(), null, null,
 				recebimentoId, usuarioAtual.obter().id()));
 	}
 
 	/** O pagamento feito com crédito foi estornado: o crédito volta para a cliente. */
-	void devolverDoPagamentoEstornado(Long recebimentoId) {
+	public void devolverDoPagamentoEstornado(Long recebimentoId) {
 		movimentos.findByRecebimentoIdAndTipo(recebimentoId, TipoDeCredito.USO_EM_PAGAMENTO)
 				.forEach(uso -> movimentos.save(new MovimentoDeCredito(uso.getClienteId(), TipoDeCredito.PAGAMENTO_ESTORNADO,
 						uso.getValor().negate(), null, null, recebimentoId, usuarioAtual.obter().id())));
