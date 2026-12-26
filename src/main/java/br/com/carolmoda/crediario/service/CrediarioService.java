@@ -4,11 +4,11 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -116,10 +116,16 @@ public class CrediarioService {
 		return resumo(conta, Map.of(), LocalDate.now());
 	}
 
+	/** Contas de várias vendas de uma vez (lista de vendas do dia ou do período), pelo id da venda. */
 	@Transactional(readOnly = true)
-	public Optional<ContaResumo> contaDaVenda(Long vendaId) {
-		return contas.findByVendaId(vendaId).map(conta -> resumo(conta, pagoPorParcela(conta.getParcelas()),
-				LocalDate.now()));
+	public Map<Long, ContaResumo> contasDasVendas(Collection<Long> vendaIds) {
+		if (vendaIds.isEmpty()) {
+			return Map.of();
+		}
+		List<ContaCrediario> lista = contas.findByVendaIdIn(vendaIds);
+		Map<Long, BigDecimal> pago = pagoPorParcela(lista.stream().flatMap(c -> c.getParcelas().stream()).toList());
+		LocalDate hoje = LocalDate.now();
+		return lista.stream().collect(Collectors.toMap(ContaCrediario::getVendaId, c -> resumo(c, pago, hoje)));
 	}
 
 	/** Cancela a conta junto com a venda. Não é possível depois que alguma parcela recebeu pagamento. */
@@ -148,16 +154,30 @@ public class CrediarioService {
 		return Dinheiro.somar(todas.stream().map(p -> saldo(p, pago)).toList());
 	}
 
-	/** Saldo devedor e parte vencida da cliente, sem o extrato completo (ex.: para a ficha de família). */
+	/**
+	 * Saldo devedor e parte vencida de cada cliente, sem o extrato completo (lista de clientes, fichas de família).
+	 * Duas consultas para a lista toda: as contas abertas com as parcelas e o que já foi pago de cada parcela.
+	 */
 	@Transactional(readOnly = true)
-	MembroDaFamilia situacaoNaFamilia(Cliente cliente) {
+	Map<Long, MembroDaFamilia> situacoes(Collection<Cliente> lista) {
+		if (lista.isEmpty()) {
+			return Map.of();
+		}
 		LocalDate hoje = LocalDate.now();
-		List<Parcela> todas = parcelasDasContasAbertas(cliente.getId());
-		Map<Long, BigDecimal> pago = pagoPorParcela(todas);
-		BigDecimal saldo = Dinheiro.somar(todas.stream().map(p -> saldo(p, pago)).toList());
-		BigDecimal vencido = Dinheiro.somar(todas.stream().filter(p -> p.getVencimento().isBefore(hoje))
-				.map(p -> saldo(p, pago)).toList());
-		return new MembroDaFamilia(ClienteService.resumo(cliente), saldo, vencido);
+		Map<Long, List<Parcela>> porCliente = contas.findByClienteIdIn(lista.stream().map(Cliente::getId).toList()).stream()
+				.filter(c -> !c.estaCancelada())
+				.flatMap(c -> c.getParcelas().stream())
+				.collect(Collectors.groupingBy(p -> p.getConta().getClienteId()));
+		Map<Long, BigDecimal> pago = pagoPorParcela(porCliente.values().stream().flatMap(List::stream).toList());
+		Map<Long, MembroDaFamilia> situacoes = new HashMap<>();
+		for (Cliente cliente : lista) {
+			List<Parcela> dela = porCliente.getOrDefault(cliente.getId(), List.of());
+			BigDecimal saldo = Dinheiro.somar(dela.stream().map(p -> saldo(p, pago)).toList());
+			BigDecimal vencido = Dinheiro.somar(dela.stream().filter(p -> p.getVencimento().isBefore(hoje))
+					.map(p -> saldo(p, pago)).toList());
+			situacoes.put(cliente.getId(), new MembroDaFamilia(ClienteService.resumo(cliente), saldo, vencido));
+		}
+		return situacoes;
 	}
 
 	/** Extrato da cliente: contas, parcelas, pagamentos e saldo devedor (RF21). */

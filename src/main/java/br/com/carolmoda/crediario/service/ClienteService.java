@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import br.com.carolmoda.crediario.dto.ClienteNaLista;
 import br.com.carolmoda.crediario.dto.ClienteResumo;
 import br.com.carolmoda.crediario.dto.ListaDeClientes;
+import br.com.carolmoda.crediario.dto.MembroDaFamilia;
 import br.com.carolmoda.crediario.dto.NovosDadosDaCliente;
 import br.com.carolmoda.crediario.model.Cliente.DadosDaCliente;
 import br.com.carolmoda.crediario.model.Cliente;
@@ -68,8 +69,9 @@ public class ClienteService {
 		Map<Long, String> nomesDasFamilias = familias
 				.findAllById(encontradas.stream().map(Cliente::getFamiliaId).filter(Objects::nonNull).distinct().toList())
 				.stream().collect(Collectors.toMap(Familia::getId, Familia::getNome));
+		Map<Long, MembroDaFamilia> situacoes = crediario.situacoes(encontradas.getContent());
 		Function<Cliente, ClienteNaLista> naLista = c -> {
-			var situacao = crediario.situacaoNaFamilia(c);
+			var situacao = situacoes.get(c.getId());
 			return new ClienteNaLista(situacao.cliente(), nomesDasFamilias.get(c.getFamiliaId()),
 					situacao.saldoDevedor(), situacao.totalVencido());
 		};

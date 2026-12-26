@@ -64,6 +64,13 @@ Dentro de cada módulo, o código é separado por camada:
 - **Segurança:** perfil único (todas as usuárias são donas e têm acesso total). Login por sessão,
   senha com BCrypt, CSRF no padrão SPA (cookie `XSRF-TOKEN` + cabeçalho `X-XSRF-TOKEN`).
   Toda operação deve registrar a usuária que a fez.
+- **Consultas (JPA):** relacionamentos entre agregados são só pelo id (`Long clienteId`), sem `@ManyToOne` para
+  outro módulo. Coleções sempre LAZY (os padrões EAGER do JPA não entram) e `open-in-view` desligado.
+  Nada de consulta dentro de laço: quem monta uma lista busca o que falta em lote (`findBy...In(ids)`, mapas por id)
+  e o service oferece a versão em lote (`situacoes(clientes)`, `contasDasVendas(ids)`). Telas de leitura usam
+  `@Transactional(readOnly = true)`. Toda coluna usada em filtro ou busca tem índice na migração.
+  O `ConsultasPorTelaTests` quebra se o número de consultas de uma tela crescer com a quantidade de registros:
+  tela nova com lista ganha um teste lá.
 - **Memória:** o computador da loja tem 8 GB. Evitar dependências pesadas; pool de conexões pequeno.
 
 ## Telas (frontend)

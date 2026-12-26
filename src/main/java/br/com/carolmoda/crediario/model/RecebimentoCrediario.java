@@ -11,12 +11,13 @@ import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
-import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Table;
+
+import org.hibernate.annotations.SQLOrder;
 
 import br.com.carolmoda.caixa.dto.FormaDePagamento;
 import lombok.AccessLevel;
@@ -64,7 +65,10 @@ public class RecebimentoCrediario {
 	@Column(name = "recebido_por", nullable = false, updatable = false)
 	private Long recebidoPor;
 
-	@ElementCollection(fetch = FetchType.EAGER)
+	/** LAZY: carregada em lote ({@code default_batch_fetch_size}) quando a lista de recebimentos precisa dela. */
+	@ElementCollection
+	// na ordem em que foram lançados (o id da tabela é sequencial); sem isso o banco pode devolver em qualquer ordem
+	@SQLOrder("id")
 	@CollectionTable(name = "abatimento", joinColumns = @JoinColumn(name = "recebimento_id"))
 	private List<Abatimento> abatimentos = new ArrayList<>();
 

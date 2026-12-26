@@ -3,7 +3,10 @@ package br.com.carolmoda.vendas.service;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -105,18 +108,38 @@ public class VendaService {
 	}
 
 	private VendaResumo resumo(Venda venda) {
-		ContaResumo conta = venda.valorNoCrediario().signum() > 0
-				? crediario.contaDaVenda(venda.getId()).orElse(null)
-				: null;
-		return resumo(venda, conta);
+		return resumos(List.of(venda)).getFirst();
+	}
+
+	/**
+	 * Resumo de várias vendas com um número fixo de consultas, qualquer que seja a quantidade: devoluções e contas do
+	 * crediário vêm numa consulta cada, e os pagamentos em lote (coleção LAZY com {@code default_batch_fetch_size}).
+	 */
+	private List<VendaResumo> resumos(List<Venda> lista) {
+		if (lista.isEmpty()) {
+			return List.of();
+		}
+		List<Long> ids = lista.stream().map(Venda::getId).toList();
+		Map<Long, List<DevolucaoResumo>> devolvidas = devolucoes.findByVendaIdIn(ids).stream()
+				.sorted(Comparator.comparing(Devolucao::getRegistradaEm).thenComparing(Devolucao::getId))
+				.collect(Collectors.groupingBy(Devolucao::getVendaId, Collectors.mapping(d -> resumo(d, null), Collectors.toList())));
+		List<Long> noCrediario = lista.stream().filter(v -> v.valorNoCrediario().signum() > 0).map(Venda::getId).toList();
+		Map<Long, ContaResumo> contas = crediario.contasDasVendas(noCrediario);
+		return lista.stream()
+				.map(v -> resumo(v, contas.get(v.getId()), devolvidas.getOrDefault(v.getId(), List.of())))
+				.toList();
+	}
+
+	/** Vendas de um período (os dois dias incluídos), da mais recente para a mais antiga, canceladas inclusive. */
+	@Transactional(readOnly = true)
+	public List<VendaResumo> doPeriodo(LocalDate de, LocalDate ate) {
+		return resumos(vendas.findByRegistradaEmGreaterThanEqualAndRegistradaEmLessThanOrderByRegistradaEmDescIdDesc(
+				de.atStartOfDay(), ate.plusDays(1).atStartOfDay()));
 	}
 
 	@Transactional(readOnly = true)
 	public VendasDoDia doDia(LocalDate data) {
-		List<VendaResumo> lista = vendas
-				.findByRegistradaEmGreaterThanEqualAndRegistradaEmLessThanOrderByRegistradaEmDescIdDesc(
-						data.atStartOfDay(), data.plusDays(1).atStartOfDay())
-				.stream().map(this::resumo).toList();
+		List<VendaResumo> lista = doPeriodo(data, data);
 		List<VendaResumo> concluidas = lista.stream().filter(v -> v.canceladaEm() == null).toList();
 		return new VendasDoDia(data, concluidas.size(),
 				Dinheiro.somar(concluidas.stream().map(VendaResumo::valorTotal).toList()), lista);
@@ -275,9 +298,12 @@ public class VendaService {
 		return vendas.findById(id).orElseThrow(() -> new RecursoNaoEncontradoException("Venda não encontrada."));
 	}
 
+	/** Venda acabada de registrar: ainda não tem devolução. */
 	private VendaResumo resumo(Venda v, ContaResumo conta) {
-		List<DevolucaoResumo> devolvidas = devolucoes.findByVendaIdOrderByRegistradaEmAscIdAsc(v.getId()).stream()
-				.map(d -> resumo(d, null)).toList();
+		return resumo(v, conta, List.of());
+	}
+
+	private VendaResumo resumo(Venda v, ContaResumo conta, List<DevolucaoResumo> devolvidas) {
 		List<PagamentoResumo> pagamentos = v.getPagamentos().stream()
 				.map(p -> new PagamentoResumo(p.getForma(), p.getForma().destino(), p.getValor(), p.getParcelasCartao()))
 				.toList();

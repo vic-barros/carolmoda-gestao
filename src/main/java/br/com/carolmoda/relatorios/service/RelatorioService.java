@@ -9,11 +9,13 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.TreeMap;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
@@ -81,10 +83,21 @@ public class RelatorioService {
 	 */
 	public MovimentoFinanceiro movimento(LocalDate de, LocalDate ate) {
 		conferirPeriodo(de, ate);
+		return montarMovimento(de, ate, vendas.porForma(de, ate), crediario.entradasPorForma(de, ate),
+				caixa.sangriasESuprimentos(de, ate), vendas.devolucoesDoPeriodo(de, ate), crediario.estornosPorForma(de, ate));
+	}
+
+	/**
+	 * As contas do movimento, sem consultar nada: recebe os totais já buscados. O movimento do período usa os totais do
+	 * banco; o movimento detalhado calcula os de cada dia a partir dos lançamentos que já carregou, com as mesmas regras.
+	 */
+	private static MovimentoFinanceiro montarMovimento(LocalDate de, LocalDate ate, List<TotalPorFormaDeVenda> vendasPorForma,
+			List<RecebidoPorForma> entradasDoCrediario, SangriasESuprimentos movs, List<DevolucaoResumo> devolucoes,
+			List<RecebidoPorForma> estornosDoCrediario) {
 		List<LinhaDoMovimento> entradas = new ArrayList<>();
 		List<LinhaDoMovimento> saidas = new ArrayList<>();
 		BigDecimal noCrediario = Dinheiro.ZERO;
-		for (TotalPorFormaDeVenda f : DashboardService.ordenar(vendas.porForma(de, ate))) {
+		for (TotalPorFormaDeVenda f : DashboardService.ordenar(vendasPorForma)) {
 			if (f.forma() == FormaDePagamento.CREDIARIO) {
 				noCrediario = f.valor();
 			}
@@ -93,13 +106,12 @@ public class RelatorioService {
 			}
 		}
 		// pagar com o crédito da cliente não traz dinheiro novo: fica fora das entradas e das saídas
-		for (RecebidoPorForma r : ordenarRecebido(crediario.entradasPorForma(de, ate))) {
+		for (RecebidoPorForma r : ordenarRecebido(entradasDoCrediario)) {
 			if (!r.forma().entraNoCaixa()) {
 				continue;
 			}
 			entradas.add(linha("RECEBIMENTO_CREDIARIO", "Pagamentos de crediário", r.forma(), r.quantidade(), r.valor()));
 		}
-		SangriasESuprimentos movs = caixa.sangriasESuprimentos(de, ate);
 		if (movs.quantidadeDeSuprimentos() > 0) {
 			entradas.add(new LinhaDoMovimento("SUPRIMENTO", "Suprimentos", null, DestinoDoDinheiro.GAVETA,
 					movs.quantidadeDeSuprimentos(), movs.suprimentos()));
@@ -108,14 +120,14 @@ public class RelatorioService {
 			saidas.add(new LinhaDoMovimento("SANGRIA", "Sangrias", null, DestinoDoDinheiro.GAVETA,
 					movs.quantidadeDeSangrias(), movs.sangrias()));
 		}
-		List<DevolucaoResumo> emDinheiro = vendas.devolucoesDoPeriodo(de, ate).stream()
+		List<DevolucaoResumo> emDinheiro = devolucoes.stream()
 				.filter(d -> d.destino() == DestinoDaDevolucao.DINHEIRO).toList();
 		if (!emDinheiro.isEmpty()) {
 			saidas.add(new LinhaDoMovimento("DEVOLUCAO", "Devoluções de venda · Dinheiro", FormaDePagamento.DINHEIRO,
 					DestinoDoDinheiro.GAVETA, emDinheiro.size(),
 					Dinheiro.somar(emDinheiro.stream().map(DevolucaoResumo::valor).toList())));
 		}
-		for (RecebidoPorForma e : ordenarRecebido(crediario.estornosPorForma(de, ate))) {
+		for (RecebidoPorForma e : ordenarRecebido(estornosDoCrediario)) {
 			if (!e.forma().entraNoCaixa()) {
 				continue;
 			}
@@ -137,6 +149,39 @@ public class RelatorioService {
 				totalEntradas.subtract(totalSaidas), porDestino, noCrediario);
 	}
 
+	/** Totais de um dia a partir dos lançamentos já carregados: as mesmas somas das consultas do movimento (RF32). */
+	private static MovimentoFinanceiro movimentoDoDia(LocalDate dia, List<VendaResumo> vendasDoPeriodo,
+			List<PagamentoNoPeriodo> pagamentos, List<PagamentoNoPeriodo> estornos, List<DevolucaoResumo> devolucoes,
+			List<SangriaOuSuprimento> movimentosDoCaixa) {
+		Predicate<LocalDateTime> noDia = em -> em.toLocalDate().equals(dia);
+		List<PagamentoResumo> pagamentosDasVendas = vendasDoPeriodo.stream()
+				.filter(v -> v.canceladaEm() == null && noDia.test(v.registradaEm()))
+				.flatMap(v -> v.pagamentos().stream()).toList();
+		List<TotalPorFormaDeVenda> porForma = pagamentosDasVendas.stream()
+				.collect(Collectors.groupingBy(PagamentoResumo::forma, LinkedHashMap::new, Collectors.toList()))
+				.entrySet().stream()
+				.map(e -> new TotalPorFormaDeVenda(e.getKey(), e.getValue().size(),
+						Dinheiro.somar(e.getValue().stream().map(PagamentoResumo::valor).toList())))
+				.toList();
+		List<SangriaOuSuprimento> movs = movimentosDoCaixa.stream().filter(m -> noDia.test(m.registradoEm())).toList();
+		List<SangriaOuSuprimento> sangrias = movs.stream().filter(SangriaOuSuprimento::sangria).toList();
+		List<SangriaOuSuprimento> suprimentos = movs.stream().filter(m -> !m.sangria()).toList();
+		SangriasESuprimentos totaisDoCaixa = new SangriasESuprimentos(sangrias.size(),
+				Dinheiro.somar(sangrias.stream().map(SangriaOuSuprimento::valor).toList()), suprimentos.size(),
+				Dinheiro.somar(suprimentos.stream().map(SangriaOuSuprimento::valor).toList()));
+		return montarMovimento(dia, dia, porForma, porForma(pagamentos, noDia), totaisDoCaixa,
+				devolucoes.stream().filter(d -> noDia.test(d.registradaEm())).toList(), porForma(estornos, noDia));
+	}
+
+	private static List<RecebidoPorForma> porForma(List<PagamentoNoPeriodo> lista, Predicate<LocalDateTime> noDia) {
+		return lista.stream().filter(p -> noDia.test(p.em()))
+				.collect(Collectors.groupingBy(PagamentoNoPeriodo::forma, LinkedHashMap::new, Collectors.toList()))
+				.entrySet().stream()
+				.map(e -> new RecebidoPorForma(e.getKey(), e.getValue().size(),
+						Dinheiro.somar(e.getValue().stream().map(PagamentoNoPeriodo::valor).toList())))
+				.toList();
+	}
+
 	/**
 	 * Movimento separado por dia, com a lista de cada lançamento e o total do período, para exportar em PDF ou Excel.
 	 * Os totais de cada dia são os mesmos do movimento financeiro (RF32).
@@ -150,10 +195,11 @@ public class RelatorioService {
 		Function<LocalDateTime, List<LancamentoDoMovimento>> doDia = em -> porDia.computeIfAbsent(em.toLocalDate(),
 				d -> new ArrayList<>());
 
-		List<VendaResumo> vendasDoPeriodo = new ArrayList<>();
-		for (LocalDate d = de; !d.isAfter(ate); d = d.plusDays(1)) {
-			vendasDoPeriodo.addAll(vendasDoDia.doDia(d).vendas());
-		}
+		List<VendaResumo> vendasDoPeriodo = vendasDoDia.doPeriodo(de, ate);
+		List<PagamentoNoPeriodo> pagamentosDoCrediario = crediario.pagamentosDoPeriodo(de, ate);
+		List<PagamentoNoPeriodo> estornosDoCrediario = crediario.estornosDoPeriodo(de, ate);
+		List<DevolucaoResumo> devolucoesDoPeriodo = vendas.devolucoesDoPeriodo(de, ate);
+		List<SangriaOuSuprimento> movimentosDoCaixa = caixa.movimentosDoPeriodo(de, ate);
 		Map<Long, String> clientes = crediario.nomesDasClientes(
 				vendasDoPeriodo.stream().map(VendaResumo::clienteId).filter(Objects::nonNull).toList());
 		for (VendaResumo v : vendasDoPeriodo) {
@@ -174,19 +220,18 @@ public class RelatorioService {
 						nomeDa.apply(v.registradaPor()), obs));
 			}
 		}
-		for (PagamentoNoPeriodo p : crediario.pagamentosDoPeriodo(de, ate)) {
+		for (PagamentoNoPeriodo p : pagamentosDoCrediario) {
 			boolean dinheiroNovo = p.forma().entraNoCaixa();
 			String obs = juntar(dinheiroNovo ? null : "Pago com crédito da cliente", p.estornadoDepois() ? "Estornado depois" : null);
 			doDia.apply(p.em()).add(new LancamentoDoMovimento(p.em(), "Pagamento de crediário", p.cliente(), p.forma(),
 					dinheiroNovo ? p.valor() : null, null, null, nomeDa.apply(p.feitoPor()), obs));
 		}
-		for (PagamentoNoPeriodo e : crediario.estornosDoPeriodo(de, ate)) {
+		for (PagamentoNoPeriodo e : estornosDoCrediario) {
 			boolean dinheiroNovo = e.forma().entraNoCaixa();
 			doDia.apply(e.em()).add(new LancamentoDoMovimento(e.em(), "Estorno de pagamento", e.cliente(), e.forma(),
 					null, dinheiroNovo ? e.valor() : null, null, nomeDa.apply(e.feitoPor()),
 					juntar(e.motivoDoEstorno(), dinheiroNovo ? null : "o crédito voltou para a cliente")));
 		}
-		List<DevolucaoResumo> devolucoesDoPeriodo = vendas.devolucoesDoPeriodo(de, ate);
 		Map<Long, String> clientesDasDevolucoes = crediario.nomesDasClientes(
 				devolucoesDoPeriodo.stream().map(DevolucaoResumo::clienteId).filter(Objects::nonNull).toList());
 		for (DevolucaoResumo d : devolucoesDoPeriodo) {
@@ -197,7 +242,7 @@ public class RelatorioService {
 					emDinheiro ? null : "Virou crédito de %s: %s".formatted(clientesDasDevolucoes.get(d.clienteId()),
 							Dinheiro.formatar(d.valor()))));
 		}
-		for (SangriaOuSuprimento m : caixa.movimentosDoPeriodo(de, ate)) {
+		for (SangriaOuSuprimento m : movimentosDoCaixa) {
 			boolean sangria = m.sangria();
 			doDia.apply(m.registradoEm()).add(new LancamentoDoMovimento(m.registradoEm(), sangria ? "Sangria" : "Suprimento",
 					m.motivo(), null, sangria ? null : m.valor(), sangria ? m.valor() : null, null,
@@ -205,7 +250,9 @@ public class RelatorioService {
 		}
 
 		List<DiaDoMovimento> dias = porDia.entrySet().stream()
-				.map(e -> new DiaDoMovimento(e.getKey(), movimento(e.getKey(), e.getKey()),
+				.map(e -> new DiaDoMovimento(e.getKey(),
+						movimentoDoDia(e.getKey(), vendasDoPeriodo, pagamentosDoCrediario, estornosDoCrediario,
+								devolucoesDoPeriodo, movimentosDoCaixa),
 						e.getValue().stream().sorted(Comparator.comparing(LancamentoDoMovimento::em)).toList()))
 				.toList();
 		return new MovimentoDetalhado(de, ate, dias, movimento(de, ate));

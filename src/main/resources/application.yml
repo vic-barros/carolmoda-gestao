@@ -24,6 +24,17 @@ spring:
       hibernate:
         jdbc:
           time_zone: America/Sao_Paulo
+          # Agrupa INSERTs e UPDATEs quando o id não vem de IDENTITY; com IDENTITY (o caso daqui) não muda nada,
+          # mas deixa pronto se alguma tabela de carga grande passar a usar SEQUENCE.
+          batch_size: 50
+        order_inserts: true
+        order_updates: true
+        # Coleções LAZY (pagamentos da venda, abatimentos do recebimento) são buscadas em lotes de até 50 ids,
+        # em vez de uma consulta por registro.
+        default_batch_fetch_size: 50
+        query:
+          # Paginar com JOIN FETCH de coleção faria o Hibernate trazer tudo e paginar na memória: vira erro.
+          fail_on_pagination_over_collection_fetch: true
 
   flyway:
     enabled: true
