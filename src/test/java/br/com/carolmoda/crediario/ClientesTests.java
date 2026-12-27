@@ -7,6 +7,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.ResultActions;
 
 import br.com.carolmoda.TesteDeApi;
+import br.com.carolmoda.shared.exception.ConflitoDeEdicaoException;
 
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -183,6 +184,34 @@ class ClientesTests extends TesteDeApi {
 				.andExpect(status().isNoContent());
 		mvc.perform(get("/api/clientes/{id}", id).session(sessao))
 				.andExpect(jsonPath("$.ativo").value(true));
+	}
+
+	@Test
+	void edicaoComVersaoVelhaNaoApagaAlteracaoDeOutraPessoa() throws Exception {
+		Long id = cadastrarJosefa();
+		mvc.perform(get("/api/clientes/{id}", id).session(sessao)).andExpect(jsonPath("$.versao").value(0));
+
+		// a primeira tela salva a partir da versão 0 e a versão sobe
+		mvc.perform(put("/api/clientes/{id}", id).session(sessao).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"nome\":\"Josefa A\",\"telefone\":\"79998124410\",\"versao\":0}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.versao").value(1));
+		// a segunda tela também tinha carregado a versão 0: é avisada e não grava
+		mvc.perform(put("/api/clientes/{id}", id).session(sessao).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"nome\":\"Josefa B\",\"telefone\":\"79998124410\",\"versao\":0}"))
+				.andExpect(status().isConflict())
+				.andExpect(jsonPath("$.mensagem").value(ConflitoDeEdicaoException.MENSAGEM));
+		mvc.perform(get("/api/clientes/{id}", id).session(sessao)).andExpect(jsonPath("$.nome").value("Josefa A"));
+	}
+
+	@Test
+	void inativarDepoisDeAbrirAEdicaoAvisaQuemSalvaComAVersaoVelha() throws Exception {
+		Long id = cadastrarJosefa();
+		mvc.perform(post("/api/clientes/{id}/inativar", id).session(sessao).with(csrf())).andExpect(status().isNoContent());
+		mvc.perform(put("/api/clientes/{id}", id).session(sessao).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"nome\":\"Josefa\",\"telefone\":\"79998124410\",\"versao\":0}"))
+				.andExpect(status().isConflict());
+		mvc.perform(get("/api/clientes/{id}", id).session(sessao)).andExpect(jsonPath("$.ativo").value(false));
 	}
 
 	@Test

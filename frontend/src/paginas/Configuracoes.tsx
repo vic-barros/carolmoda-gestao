@@ -43,6 +43,7 @@ interface Formulario {
   textoLembreteVencida: string;
   rodapeDoComprovante: string;
   prazoTrocaDias: number;
+  versao: number;
 }
 
 function paraFormulario(c: ConfiguracaoDaLoja): Formulario {
@@ -58,6 +59,7 @@ function paraFormulario(c: ConfiguracaoDaLoja): Formulario {
     textoLembreteVencida: c.textoLembreteVencida,
     rodapeDoComprovante: c.rodapeDoComprovante ?? '',
     prazoTrocaDias: c.prazoTrocaDias,
+    versao: c.versao,
   };
 }
 
@@ -139,6 +141,7 @@ export function Configuracoes() {
         textoLembreteVencida: f.textoLembreteVencida.trim(),
         rodapeDoComprovante: f.rodapeDoComprovante.trim() || null,
         prazoTrocaDias: f.prazoTrocaDias,
+        versao: f.versao,
       });
       setForm(paraFormulario(salva));
       setMensagem('Configurações salvas.');

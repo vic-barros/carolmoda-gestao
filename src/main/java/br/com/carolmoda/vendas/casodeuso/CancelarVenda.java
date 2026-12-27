@@ -33,7 +33,8 @@ public class CancelarVenda {
 
 	@Transactional
 	public VendaResumo executar(Long vendaId, String motivo) {
-		Venda venda = vendas.buscar(vendaId);
+		caixa.travarSessaoAberta();
+		Venda venda = vendas.travar(vendaId);
 		vendas.exigirCancelavel(venda);
 		if (!caixa.estaAberta(venda.getSessaoCaixaId())) {
 			throw new RegraDeNegocioException(

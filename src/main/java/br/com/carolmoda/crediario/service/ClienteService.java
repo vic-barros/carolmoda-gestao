@@ -20,6 +20,7 @@ import br.com.carolmoda.crediario.model.Cliente;
 import br.com.carolmoda.crediario.repository.ClienteRepository;
 import br.com.carolmoda.seguranca.service.UsuarioAtual;
 import br.com.carolmoda.shared.dto.Pagina;
+import br.com.carolmoda.shared.exception.ConflitoDeEdicaoException;
 import br.com.carolmoda.shared.exception.RecursoNaoEncontradoException;
 import br.com.carolmoda.shared.exception.RegraDeNegocioException;
 import br.com.carolmoda.shared.util.Texto;
@@ -127,7 +128,9 @@ public class ClienteService {
 		if (normalizados.cpf() != null && clientes.existsByCpfAndIdNot(normalizados.cpf(), id)) {
 			throw new RegraDeNegocioException("Já existe outra cliente cadastrada com este CPF.");
 		}
+		ConflitoDeEdicaoException.conferir(dados.versao(), cliente.getVersao());
 		cliente.atualizar(normalizados, usuarioAtual.obter().id());
+		clientes.flush();
 		return resumo(cliente);
 	}
 
@@ -137,18 +140,22 @@ public class ClienteService {
 	 */
 	public void inativar(Long id) {
 		buscarEntidade(id).inativar(usuarioAtual.obter().id());
+		clientes.flush();
 	}
 
 	public void reativar(Long id) {
 		buscarEntidade(id).reativar(usuarioAtual.obter().id());
+		clientes.flush();
 	}
 
 	public void entrarNaFamilia(Long clienteId, Long familiaId) {
 		buscarEntidade(clienteId).entrarNaFamilia(familiaId, usuarioAtual.obter().id());
+		clientes.flush();
 	}
 
 	public void sairDaFamilia(Long clienteId) {
 		buscarEntidade(clienteId).sairDaFamilia(usuarioAtual.obter().id());
+		clientes.flush();
 	}
 
 	private static DadosDaCliente normalizar(NovosDadosDaCliente dados) {
@@ -163,7 +170,7 @@ public class ClienteService {
 
 	static ClienteResumo resumo(Cliente c) {
 		return new ClienteResumo(c.getId(), c.getNome(), c.getCpf(), c.getTelefone(), c.getEndereco(),
-				c.getObservacoes(), c.isAtivo(), c.getCriadoEm(), c.getFamiliaId());
+				c.getObservacoes(), c.isAtivo(), c.getCriadoEm(), c.getFamiliaId(), c.getVersao());
 	}
 
 }

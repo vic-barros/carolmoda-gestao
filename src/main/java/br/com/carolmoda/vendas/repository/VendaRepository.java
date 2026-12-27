@@ -4,14 +4,23 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
+
+import jakarta.persistence.LockModeType;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
 import br.com.carolmoda.vendas.model.SituacaoDaVenda;
 import br.com.carolmoda.vendas.model.Venda;
 
 public interface VendaRepository extends JpaRepository<Venda, Long> {
+
+	/** A venda, travada até o fim da transação (cancelamento e devolução não podem se cruzar). */
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("select v from Venda v where v.id = :id")
+	Optional<Venda> travar(Long id);
 
 	List<Venda> findBySessaoCaixaIdAndSituacao(Long sessaoCaixaId, SituacaoDaVenda situacao);
 

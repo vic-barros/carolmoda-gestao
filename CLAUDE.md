@@ -83,6 +83,15 @@ Dentro de cada módulo, o código é separado por camada:
   `@Transactional(readOnly = true)`. Toda coluna usada em filtro ou busca tem índice na migração.
   O `ConsultasPorTelaTests` quebra se o número de consultas de uma tela crescer com a quantidade de registros:
   tela nova com lista ganha um teste lá.
+- **Operações ao mesmo tempo** (duas abas, o celular e o computador):
+  - Todo caso de uso que mexe com dinheiro começa com `caixa.travarSessaoAberta()` (ou `exigirSessaoAberta()`),
+    **antes** de conferir saldo, crédito, gaveta ou dívida: a segunda operação espera a primeira e confere já com o
+    resultado dela. Cancelamento e devolução também travam a venda (`vendas.travar(id)`). Ordem das travas,
+    sempre: sessão do caixa → venda. Nunca o contrário, para não haver impasse.
+  - Cadastros editados por formulário (cliente, família, configuração, usuária) têm `@Version`. A tela manda de
+    volta a `versao` que carregou; versão velha vira HTTP 409 (`ConflitoDeEdicaoException`), sem gravar.
+  - O `ConcorrenciaTests` solta duas requisições juntas, várias vezes, sem transação de teste; regra nova de dinheiro
+    ganha uma disputa lá.
 - **Memória:** o computador da loja tem 8 GB. Evitar dependências pesadas; pool de conexões pequeno.
 
 ## Telas (frontend)

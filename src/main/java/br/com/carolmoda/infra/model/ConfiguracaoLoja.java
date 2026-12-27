@@ -6,6 +6,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -24,6 +25,10 @@ public class ConfiguracaoLoja {
 
 	@Id
 	private Integer id;
+
+	/** Lock otimista: muda a cada gravação; quem salva a partir de uma versão velha recebe 409. */
+	@Version
+	private long versao;
 
 	@Column(name = "nome_da_loja", nullable = false, length = 100)
 	private String nomeDaLoja;

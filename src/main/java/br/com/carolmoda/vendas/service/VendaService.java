@@ -70,6 +70,11 @@ public class VendaService {
 		return vendas.findById(id).orElseThrow(() -> new RecursoNaoEncontradoException("Venda não encontrada."));
 	}
 
+	/** A venda travada até o fim da transação, para cancelar ou devolver sem outra operação no meio. */
+	public Venda travar(Long id) {
+		return vendas.travar(id).orElseThrow(() -> new RecursoNaoEncontradoException("Venda não encontrada."));
+	}
+
 	/** Venda cancelada não cancela de novo, e venda com devolução só se corrige com outra devolução. */
 	@Transactional(readOnly = true)
 	public void exigirCancelavel(Venda venda) {

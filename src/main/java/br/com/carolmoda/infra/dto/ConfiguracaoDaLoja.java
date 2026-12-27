@@ -10,9 +10,10 @@ import java.time.LocalDateTime;
  *                             {vencimento}, {loja} e {chavePix}
  * @param textoLembreteVencida texto do lembrete para parcela vencida, com as mesmas marcações
  * @param prazoTrocaDias       até quantos dias depois da compra dá para trocar ou devolver (RN22)
+ * @param versao              versão das configurações; a tela devolve ao salvar, para não apagar a de outra pessoa
  */
 public record ConfiguracaoDaLoja(String nomeDaLoja, String razaoSocial, String cnpj, String endereco,
 		String telefone, String chavePix, int diasDeAntecedencia, String textoLembreteAVencer,
 		String textoLembreteVencida, String rodapeDoComprovante, int prazoTrocaDias, LocalDateTime atualizadaEm,
-		Long atualizadaPor) {
+		Long atualizadaPor, long versao) {
 }

@@ -40,6 +40,7 @@ public class BackupService {
 
 	static final String PREFIXO = "carolmoda-";
 	static final String EXTENSAO = ".dump";
+	private static final String PARCIAL = ".parcial";
 	private static final DateTimeFormatter NOME = DateTimeFormatter.ofPattern("yyyy-MM-dd_HHmmss");
 	private static final Duration PRAZO_EM_DIA = Duration.ofDays(2);
 
@@ -51,9 +52,11 @@ public class BackupService {
 	/**
 	 * Faz o backup agora. Nunca lança exceção por falha do backup: ela fica registrada no histórico.
 	 *
+	 * Sem transação em volta de propósito: o pg_dump pode levar minutos, e o pool tem poucas conexões. Só o registro
+	 * no histórico, no fim, usa o banco.
+	 *
 	 * @throws RegraDeNegocioException se outro backup estiver em andamento
 	 */
-	@Transactional
 	public BackupResumo fazer(MotivoDoBackup motivo, Long solicitadoPor) {
 		if (!emAndamento.tryLock()) {
 			throw new RegraDeNegocioException("Já tem um backup em andamento. Aguarde alguns segundos.");
@@ -90,10 +93,11 @@ public class BackupService {
 		LocalDateTime inicio = LocalDateTime.now();
 		String nome = PREFIXO + inicio.format(NOME) + EXTENSAO;
 		Path pasta = Path.of(propriedades.pasta());
-		Path parcial = pasta.resolve(nome + ".parcial");
+		Path parcial = pasta.resolve(nome + PARCIAL);
 		Path arquivo = pasta.resolve(nome);
 		try {
 			Files.createDirectories(pasta);
+			apagarSobrasInterrompidas(pasta);
 			gerador.gerar(parcial);
 			// Só ganha o nome final depois de completo: um backup interrompido nunca parece bom.
 			Files.move(parcial, arquivo, StandardCopyOption.REPLACE_EXISTING);
@@ -145,6 +149,19 @@ public class BackupService {
 					.toList();
 			for (Path velho : nossos.stream().skip(Math.max(1, propriedades.manter())).toList()) {
 				Files.deleteIfExists(velho);
+			}
+		}
+	}
+
+	/**
+	 * Um backup interrompido no meio (computador desligado, sistema fechado) deixa o arquivo {@code .parcial}. Como só
+	 * um backup roda por vez, qualquer {@code .parcial} que esteja na pasta agora é sobra e pode ir embora.
+	 */
+	private static void apagarSobrasInterrompidas(Path pasta) throws IOException {
+		try (Stream<Path> arquivos = Files.list(pasta)) {
+			for (Path sobra : arquivos.filter(p -> p.getFileName().toString().startsWith(PREFIXO)
+					&& p.getFileName().toString().endsWith(EXTENSAO + PARCIAL)).toList()) {
+				apagarSemErro(sobra);
 			}
 		}
 	}
