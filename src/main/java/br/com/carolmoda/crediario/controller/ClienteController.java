@@ -13,10 +13,12 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import br.com.carolmoda.crediario.casodeuso.InativarCliente;
 import br.com.carolmoda.crediario.dto.ClienteResumo;
 import br.com.carolmoda.crediario.dto.FormularioDaCliente;
 import br.com.carolmoda.crediario.dto.ListaDeClientes;
 import br.com.carolmoda.crediario.service.ClienteService;
+import br.com.carolmoda.crediario.service.ConsultaDeClientes;
 import br.com.carolmoda.shared.dto.Pagina;
 import lombok.RequiredArgsConstructor;
 
@@ -26,6 +28,8 @@ import lombok.RequiredArgsConstructor;
 class ClienteController {
 
 	private final ClienteService clientes;
+	private final ConsultaDeClientes consulta;
+	private final InativarCliente inativarCliente;
 
 	/**
 	 * Busca por nome (sem precisar de acento), CPF ou telefone. Sem termo, lista todas em ordem alfabética.
@@ -44,7 +48,7 @@ class ClienteController {
 			@RequestParam(defaultValue = "false") boolean incluirInativas,
 			@RequestParam(defaultValue = "0") int pagina,
 			@RequestParam(defaultValue = "20") int tamanho) {
-		return clientes.listar(busca, incluirInativas, pagina, tamanho);
+		return consulta.listar(busca, incluirInativas, pagina, tamanho);
 	}
 
 	@GetMapping("/{id}")
@@ -66,7 +70,7 @@ class ClienteController {
 	@PostMapping("/{id}/inativar")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void inativar(@PathVariable Long id) {
-		clientes.inativar(id);
+		inativarCliente.executar(id);
 	}
 
 	@PostMapping("/{id}/reativar")

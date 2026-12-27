@@ -17,6 +17,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import br.com.carolmoda.crediario.casodeuso.EstornarRecebimento;
+import br.com.carolmoda.crediario.casodeuso.ReceberPagamento;
 import br.com.carolmoda.crediario.dto.CreditoDaCliente;
 import br.com.carolmoda.crediario.dto.EstornoDeRecebimento;
 import br.com.carolmoda.crediario.dto.ExtratoDaCliente;
@@ -27,8 +29,8 @@ import br.com.carolmoda.crediario.dto.PrazosDoCrediario;
 import br.com.carolmoda.crediario.dto.RecebimentoResumo;
 import br.com.carolmoda.crediario.dto.ReciboDePagamento;
 import br.com.carolmoda.crediario.dto.SituacaoDaParcela;
+import br.com.carolmoda.crediario.service.ConsultaDoCrediario;
 import br.com.carolmoda.crediario.service.CrediarioService;
-import br.com.carolmoda.crediario.service.CreditoService;
 import br.com.carolmoda.shared.exception.RegraDeNegocioException;
 import lombok.RequiredArgsConstructor;
 
@@ -38,37 +40,39 @@ import lombok.RequiredArgsConstructor;
 class CrediarioController {
 
 	private final CrediarioService crediario;
-	private final CreditoService creditos;
+	private final ConsultaDoCrediario consulta;
+	private final ReceberPagamento receberPagamento;
+	private final EstornarRecebimento estornarRecebimento;
 
 	/** Extrato da cliente: contas, parcelas, pagamentos e saldo devedor (RF21). */
 	@GetMapping("/clientes/{id}/extrato")
 	ExtratoDaCliente extrato(@PathVariable Long id) {
-		return crediario.extrato(id);
+		return consulta.extrato(id);
 	}
 
 	/** Pagamento de crediário: abate das parcelas mais antigas primeiro (RF19, RF20, RN06). */
 	/** Crédito da cliente na loja (de devoluções): saldo e extrato. */
 	@GetMapping("/clientes/{id}/credito")
 	CreditoDaCliente credito(@PathVariable Long id) {
-		return creditos.extrato(id);
+		return consulta.credito(id);
 	}
 
 	@PostMapping("/clientes/{id}/recebimentos")
 	@ResponseStatus(HttpStatus.CREATED)
 	RecebimentoResumo receber(@PathVariable Long id, @Valid @RequestBody NovoRecebimento recebimento) {
-		return crediario.receber(id, recebimento);
+		return receberPagamento.executar(id, recebimento);
 	}
 
 	/** Recibo do pagamento (RF23): dados para a impressão e o texto para o WhatsApp. */
 	@GetMapping("/recebimentos/{id}/recibo")
 	ReciboDePagamento recibo(@PathVariable Long id) {
-		return crediario.recibo(id);
+		return consulta.recibo(id);
 	}
 
 	/** Estorna um recebimento lançado errado: o valor volta para as parcelas e sai do caixa aberto. */
 	@PostMapping("/recebimentos/{id}/estornar")
 	RecebimentoResumo estornar(@PathVariable Long id, @Valid @RequestBody EstornoDeRecebimento estorno) {
-		return crediario.estornar(id, estorno.motivo());
+		return estornarRecebimento.executar(id, estorno.motivo());
 	}
 
 	/**
@@ -84,7 +88,7 @@ class CrediarioController {
 		if (situacao == SituacaoDaParcela.PAGA || situacao == SituacaoDaParcela.CANCELADA) {
 			throw new RegraDeNegocioException("Filtre por VENCIDA, VENCE_HOJE ou A_VENCER.");
 		}
-		return crediario.parcelasEmAberto(de, ate, clienteId, situacao);
+		return consulta.parcelasEmAberto(de, ate, clienteId, situacao);
 	}
 
 	/** Prévia das parcelas antes de confirmar a venda (RN18, RF38). */

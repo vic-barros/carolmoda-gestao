@@ -29,7 +29,6 @@ import br.com.carolmoda.vendas.dto.ResumoDeVendas;
 import br.com.carolmoda.vendas.dto.TotalDoDia;
 import br.com.carolmoda.vendas.dto.TotalPorFormaDeVenda;
 import br.com.carolmoda.vendas.service.ConsultaDeVendas;
-import br.com.carolmoda.vendas.service.VendaService;
 import lombok.RequiredArgsConstructor;
 
 /**
@@ -42,7 +41,6 @@ import lombok.RequiredArgsConstructor;
 public class DashboardService {
 
 	private final ConsultaDeVendas vendas;
-	private final VendaService vendaService;
 	private final ConsultaDoCrediario crediario;
 
 	/** Como foi o dia, comparado com o mesmo dia da semana anterior (RF58). */
@@ -53,7 +51,7 @@ public class DashboardService {
 		return new DiaDeVendas(data, resumo.total(), resumo.quantidade(), Calculos.media(resumo.total(), resumo.quantidade()),
 				recebido.isEmpty() ? Dinheiro.ZERO : recebido.getFirst().valor(),
 				recebido.isEmpty() ? 0 : recebido.getFirst().quantidade(), ordenar(vendas.porForma(data, data)),
-				comparar(resumo, data.minusDays(7), data.minusDays(7), semanaPassada), vendaService.doDia(data));
+				comparar(resumo, data.minusDays(7), data.minusDays(7), semanaPassada), vendas.doDia(data));
 	}
 
 	/**

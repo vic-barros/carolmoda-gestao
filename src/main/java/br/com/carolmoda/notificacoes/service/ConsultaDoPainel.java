@@ -13,40 +13,36 @@ import org.springframework.transaction.annotation.Transactional;
 
 import br.com.carolmoda.crediario.dto.ParcelaEmAberto;
 import br.com.carolmoda.crediario.dto.SituacaoDaParcela;
-import br.com.carolmoda.crediario.service.CrediarioService;
+import br.com.carolmoda.crediario.service.ConsultaDoCrediario;
 import br.com.carolmoda.infra.dto.ConfiguracaoDaLoja;
 import br.com.carolmoda.infra.service.ConfiguracaoService;
 import br.com.carolmoda.notificacoes.dto.AvisoDeParcela;
 import br.com.carolmoda.notificacoes.dto.ContadorDeAvisos;
-import br.com.carolmoda.notificacoes.dto.LembreteRegistrado;
 import br.com.carolmoda.notificacoes.dto.PainelDeVencimentos;
-import br.com.carolmoda.notificacoes.model.LembreteEnviado;
 import br.com.carolmoda.notificacoes.repository.LembreteEnviadoRepository;
-import br.com.carolmoda.seguranca.service.UsuarioAtual;
 import br.com.carolmoda.shared.util.Datas;
 import br.com.carolmoda.shared.util.Dinheiro;
 import br.com.carolmoda.shared.util.WhatsApp;
 import lombok.RequiredArgsConstructor;
 
 /**
- * Painel de vencimentos, contador do topo e lembretes por WhatsApp (RF39–RF43). Tudo é calculado na hora a partir
- * das parcelas em aberto do crediário, então funciona sem internet (RN17); só o envio pelo WhatsApp precisa dela.
+ * Painel de vencimentos e contador do topo, com a mensagem de lembrete pronta para o WhatsApp (RF39–RF42). Tudo é
+ * calculado na hora a partir das parcelas em aberto do crediário, então funciona sem internet (RN17); só o envio pelo
+ * WhatsApp precisa dela. Só leitura; gravar que o lembrete foi mandado é o {@link LembreteService}.
  */
 @Service
-@Transactional
+@Transactional(readOnly = true)
 @RequiredArgsConstructor
-public class PainelService {
+public class ConsultaDoPainel {
 
-	private final CrediarioService crediario;
+	private final ConsultaDoCrediario consulta;
 	private final ConfiguracaoService configuracoes;
 	private final LembreteEnviadoRepository lembretes;
-	private final UsuarioAtual usuarioAtual;
 
-	@Transactional(readOnly = true)
 	public PainelDeVencimentos painel() {
 		LocalDate hoje = LocalDate.now();
 		ConfiguracaoDaLoja loja = configuracoes.atual();
-		List<ParcelaEmAberto> abertas = crediario.parcelasEmAberto(null, hoje.plusDays(loja.diasDeAntecedencia()), null,
+		List<ParcelaEmAberto> abertas = consulta.parcelasEmAberto(null, hoje.plusDays(loja.diasDeAntecedencia()), null,
 				null);
 		Map<Long, LocalDateTime> ultimos = new HashMap<>();
 		if (!abertas.isEmpty()) {
@@ -64,22 +60,14 @@ public class PainelService {
 	}
 
 	/** Só os números, para o contador do topo, que a tela consulta várias vezes ao dia (RF40). */
-	@Transactional(readOnly = true)
 	public ContadorDeAvisos contador() {
 		LocalDate hoje = LocalDate.now();
 		int antecedencia = configuracoes.atual().diasDeAntecedencia();
-		List<ParcelaEmAberto> abertas = crediario.parcelasEmAberto(null, hoje.plusDays(antecedencia), null, null);
+		List<ParcelaEmAberto> abertas = consulta.parcelasEmAberto(null, hoje.plusDays(antecedencia), null, null);
 		int vencidas = contar(abertas, SituacaoDaParcela.VENCIDA);
 		int hojeVence = contar(abertas, SituacaoDaParcela.VENCE_HOJE);
 		int aVencer = contar(abertas, SituacaoDaParcela.A_VENCER);
 		return new ContadorDeAvisos(abertas.size(), vencidas, hojeVence, aVencer);
-	}
-
-	/** Registra que o lembrete da parcela foi aberto no WhatsApp (RF43). A tela chama ao clicar no botão. */
-	public LembreteRegistrado registrarLembrete(Long parcelaId) {
-		crediario.exigirParcela(parcelaId);
-		LembreteEnviado lembrete = lembretes.save(new LembreteEnviado(parcelaId, usuarioAtual.obter().id()));
-		return new LembreteRegistrado(parcelaId, lembrete.getEnviadoEm(), lembrete.getEnviadoPor());
 	}
 
 	private static AvisoDeParcela aviso(ParcelaEmAberto p, ConfiguracaoDaLoja loja, LocalDate hoje,

@@ -48,7 +48,6 @@ import br.com.carolmoda.vendas.dto.ResumoDeVendas;
 import br.com.carolmoda.vendas.dto.TotalPorFormaDeVenda;
 import br.com.carolmoda.vendas.dto.VendaResumo;
 import br.com.carolmoda.vendas.service.ConsultaDeVendas;
-import br.com.carolmoda.vendas.service.VendaService;
 import lombok.RequiredArgsConstructor;
 
 /** Relatórios da tela Relatórios (RF31–RF33). Os períodos incluem os dois dias informados. */
@@ -64,7 +63,6 @@ public class RelatorioService {
 	private final ConsultaDoCrediario crediario;
 	private final CaixaService caixa;
 	private final UsuarioService usuarios;
-	private final VendaService vendasDoDia;
 
 	/** Vendas por período, forma de pagamento e vendedora (RF31). */
 	public RelatorioDeVendas vendas(LocalDate de, LocalDate ate) {
@@ -195,7 +193,7 @@ public class RelatorioService {
 		Function<LocalDateTime, List<LancamentoDoMovimento>> doDia = em -> porDia.computeIfAbsent(em.toLocalDate(),
 				d -> new ArrayList<>());
 
-		List<VendaResumo> vendasDoPeriodo = vendasDoDia.doPeriodo(de, ate);
+		List<VendaResumo> vendasDoPeriodo = vendas.doPeriodo(de, ate);
 		List<PagamentoNoPeriodo> pagamentosDoCrediario = crediario.pagamentosDoPeriodo(de, ate);
 		List<PagamentoNoPeriodo> estornosDoCrediario = crediario.estornosDoPeriodo(de, ate);
 		List<DevolucaoResumo> devolucoesDoPeriodo = vendas.devolucoesDoPeriodo(de, ate);

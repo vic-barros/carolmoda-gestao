@@ -15,10 +15,10 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import br.com.carolmoda.crediario.casodeuso.FichasDeFamilia;
 import br.com.carolmoda.crediario.dto.FamiliaResumo;
 import br.com.carolmoda.crediario.dto.NomeDaFamilia;
 import br.com.carolmoda.crediario.dto.NovaFamilia;
-import br.com.carolmoda.crediario.service.FamiliaService;
 import lombok.RequiredArgsConstructor;
 
 @RestController
@@ -26,7 +26,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 class FamiliaController {
 
-	private final FamiliaService familias;
+	private final FichasDeFamilia familias;
 
 	@GetMapping
 	List<FamiliaResumo> buscar(@RequestParam(required = false) String busca) {
