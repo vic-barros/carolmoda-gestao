@@ -7,12 +7,16 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
+import br.com.carolmoda.seguranca.config.UsuariaAutenticada;
 import br.com.carolmoda.seguranca.service.UsuarioService;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasItem;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -97,6 +101,22 @@ class LoginEUsuariasTests {
 		// a próxima tela da Ana já pede login, sem esperar a sessão expirar
 		mvc.perform(get("/api/auth/eu").session(sessaoDaAna)).andExpect(status().isUnauthorized());
 		mvc.perform(get("/api/auth/eu").session(sessaoDaCarol)).andExpect(status().isOk());
+	}
+
+	@Test
+	void sessaoNaoGuardaOHashDaSenha() throws Exception {
+		MockHttpSession sessao = logar("carol", "senha123");
+
+		SecurityContext contexto = (SecurityContext) sessao
+				.getAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY);
+		UsuariaAutenticada usuaria = (UsuariaAutenticada) contexto.getAuthentication().getPrincipal();
+		assertThat(usuaria.getId()).isNotNull();
+		assertThat(usuaria.getPassword()).isNull();
+		assertThat(contexto.getAuthentication().getCredentials()).isNull();
+
+		// o login seguinte lê a senha do banco de novo, e a troca de senha confere com o banco
+		mvc.perform(get("/api/auth/eu").session(sessao)).andExpect(status().isOk());
+		logar("carol", "senha123");
 	}
 
 	@Test
