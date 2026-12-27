@@ -85,6 +85,21 @@ class LoginEUsuariasTests {
 	}
 
 	@Test
+	void usuariaDesativadaPerdeASessaoNaHora() throws Exception {
+		Long idAna = usuarios.criar("Ana", "ana", "senha456").id();
+		MockHttpSession sessaoDaAna = logar("ana", "senha456");
+		MockHttpSession sessaoDaCarol = logar("carol", "senha123");
+		mvc.perform(get("/api/auth/eu").session(sessaoDaAna)).andExpect(status().isOk());
+
+		mvc.perform(post("/api/usuarios/{id}/desativar", idAna).session(sessaoDaCarol).with(csrf()))
+				.andExpect(status().isNoContent());
+
+		// a próxima tela da Ana já pede login, sem esperar a sessão expirar
+		mvc.perform(get("/api/auth/eu").session(sessaoDaAna)).andExpect(status().isUnauthorized());
+		mvc.perform(get("/api/auth/eu").session(sessaoDaCarol)).andExpect(status().isOk());
+	}
+
+	@Test
 	void apiSemLoginResponde401() throws Exception {
 		mvc.perform(get("/api/usuarios")).andExpect(status().isUnauthorized());
 	}

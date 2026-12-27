@@ -14,7 +14,10 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.security.web.context.SecurityContextHolderFilter;
 import org.springframework.security.web.context.SecurityContextRepository;
+
+import br.com.carolmoda.seguranca.service.UsuarioService;
 
 /**
  * Login por sessão (cookie), pensado para o frontend React servido pela própria aplicação.
@@ -25,6 +28,7 @@ import org.springframework.security.web.context.SecurityContextRepository;
  * <li>CSRF no padrão SPA: o token vai no cookie {@code XSRF-TOKEN} e o frontend o devolve
  * no cabeçalho {@code X-XSRF-TOKEN}.</li>
  * <li>Senhas com BCrypt.</li>
+ * <li>Usuária desativada perde a sessão na próxima requisição ({@link ExigeUsuariaAtiva}).</li>
  * </ul>
  */
 @Configuration
@@ -32,9 +36,10 @@ import org.springframework.security.web.context.SecurityContextRepository;
 class ConfiguracaoSeguranca {
 
 	@Bean
-	SecurityFilterChain filtroDeSeguranca(HttpSecurity http) throws Exception {
+	SecurityFilterChain filtroDeSeguranca(HttpSecurity http, UsuarioService usuarios) throws Exception {
 		http
 				.csrf(csrf -> csrf.spa())
+				.addFilterAfter(new ExigeUsuariaAtiva(usuarios), SecurityContextHolderFilter.class)
 				.authorizeHttpRequests(rotas -> rotas
 						.requestMatchers("/api/auth/login", "/api/auth/csrf").permitAll()
 						.requestMatchers("/actuator/health", "/actuator/info").permitAll()

@@ -73,11 +73,18 @@ public class UsuarioService {
 		if (idUsuaria.equals(idQuemDesativa)) {
 			throw new RegraDeNegocioException("Você não pode desativar o seu próprio acesso.");
 		}
+		List<Usuario> ativas = usuarios.travarAtivas();
 		Usuario usuario = buscar(idUsuaria);
-		if (usuario.isAtivo() && usuarios.countByAtivoTrue() <= 1) {
+		if (usuario.isAtivo() && ativas.size() <= 1) {
 			throw new RegraDeNegocioException("O sistema precisa ter pelo menos uma usuária ativa.");
 		}
 		usuario.desativar();
+	}
+
+	/** Se a usuária continua com acesso (a cada requisição, para quem foi desativada sair na hora). */
+	@Transactional(readOnly = true)
+	public boolean estaAtiva(Long idUsuaria) {
+		return usuarios.existsByIdAndAtivoTrue(idUsuaria);
 	}
 
 	public void ativar(Long idUsuaria) {

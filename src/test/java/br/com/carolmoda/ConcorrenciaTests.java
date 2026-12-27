@@ -10,22 +10,11 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
-import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.MvcResult;
 
 import com.jayway.jsonpath.JsonPath;
-
-import br.com.carolmoda.seguranca.service.UsuarioService;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -36,50 +25,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 /**
  * Duas operações ao mesmo tempo (duas abas, o celular e o computador) não podem quebrar as contas: cada teste solta
  * duas requisições juntas, várias vezes, e confere que o resultado é o de uma depois da outra.
- * <p>
- * Estes testes <b>não</b> rodam dentro de uma transação (cada requisição grava de verdade, como na loja). Por isso
- * apagam o que criaram ao final.
  */
-@SpringBootTest
-@AutoConfigureMockMvc
-@ActiveProfiles("test")
-class ConcorrenciaTests {
+class ConcorrenciaTests extends TesteSemTransacao {
 
 	/** Quantas vezes cada disputa se repete, para as duas requisições se cruzarem de verdade. */
 	private static final int RODADAS = 12;
-	private static final String LOGIN = "concorrencia";
-
-	@Autowired
-	MockMvc mvc;
-
-	@Autowired
-	UsuarioService usuarios;
-
-	@Autowired
-	JdbcTemplate jdbc;
-
-	MockHttpSession sessao;
-	int telefone = 20000;
-
-	@BeforeEach
-	void preparar() throws Exception {
-		limpar();
-		usuarios.criar("Teste de Concorrência", LOGIN, "senha123");
-		sessao = (MockHttpSession) mvc.perform(post("/api/auth/login").with(csrf())
-				.contentType(MediaType.APPLICATION_JSON).content("{\"login\":\"" + LOGIN + "\",\"senha\":\"senha123\"}"))
-				.andReturn().getRequest().getSession(false);
-		assertThat(enviar("/api/caixa/abrir", "{\"trocoInicial\": 1000}").getResponse().getStatus()).isEqualTo(201);
-	}
-
-	/** Deixa o banco de teste como os outros testes esperam: sem dados, só a configuração da loja. */
-	@AfterEach
-	void limpar() {
-		jdbc.execute("""
-				TRUNCATE abatimento, backup_realizado, conferencia_caixa, conta_crediario, credito_cliente, devolucao,
-				estorno_recebimento, familia, importacao, lembrete_enviado, movimento_caixa, pagamento_venda, parcela,
-				recebimento_crediario, sessao_caixa, venda, cliente""");
-		jdbc.update("DELETE FROM usuario WHERE login = ?", LOGIN);
-	}
 
 	@Test
 	void creditoDaClienteNaoEUsadoDuasVezes() throws Exception {
@@ -204,6 +154,29 @@ class ConcorrenciaTests {
 		}
 	}
 
+	@Test
+	void duasDonasDesativandoUmaAOutraNaoDeixamOSistemaSemNinguem() throws Exception {
+		for (int i = 0; i < RODADAS; i++) {
+			jdbc.update("UPDATE usuario SET ativo = false WHERE login = ?", LOGIN);
+			long a = usuarios.criar("Dona A", "dona-a-" + i, "senha123").id();
+			long b = usuarios.criar("Dona B", "dona-b-" + i, "senha123").id();
+			MockHttpSession sessaoA = logar("dona-a-" + i);
+			MockHttpSession sessaoB = logar("dona-b-" + i);
+
+			List<Integer> resultado = juntas(
+					() -> codigo(mvc.perform(post("/api/usuarios/%d/desativar".formatted(b)).session(sessaoA).with(csrf()))
+							.andReturn()),
+					() -> codigo(mvc.perform(post("/api/usuarios/%d/desativar".formatted(a)).session(sessaoB).with(csrf()))
+							.andReturn()));
+
+			assertThat(resultado).as("rodada %d", i).containsOnlyOnce(204);
+			assertThat(jdbc.queryForObject("SELECT count(*) FROM usuario WHERE ativo", Long.class))
+					.as("rodada %d: alguém precisa continuar entrando", i).isEqualTo(1);
+			jdbc.update("DELETE FROM usuario WHERE login IN (?, ?)", "dona-a-" + i, "dona-b-" + i);
+			jdbc.update("UPDATE usuario SET ativo = true WHERE login = ?", LOGIN);
+		}
+	}
+
 	// ----- apoio
 
 	/** Solta as duas chamadas ao mesmo tempo e devolve o status de cada uma. */
@@ -223,44 +196,10 @@ class ConcorrenciaTests {
 				status.add(f.get(30, TimeUnit.SECONDS));
 			}
 			return status;
-		} finally {
+		}
+		finally {
 			duas.shutdownNow();
 		}
-	}
-
-	MvcResult enviar(String rota, String json) throws Exception {
-		return mvc.perform(post(rota).session(sessao).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(json))
-				.andReturn();
-	}
-
-	static int codigo(MvcResult r) {
-		return r.getResponse().getStatus();
-	}
-
-	static MvcResult status(MvcResult r, int esperado) throws Exception {
-		assertThat(r.getResponse().getStatus()).as(r.getResponse().getContentAsString()).isEqualTo(esperado);
-		return r;
-	}
-
-	static long id(MvcResult r) throws Exception {
-		return ((Number) JsonPath.read(r.getResponse().getContentAsString(), "$.id")).longValue();
-	}
-
-	long cliente() throws Exception {
-		telefone++;
-		return id(status(enviar("/api/clientes", "{\"nome\": \"Cliente %d\", \"telefone\": \"7999%07d\"}"
-				.formatted(telefone, telefone)), 201));
-	}
-
-	long vender(long cliente, String valor, String forma) throws Exception {
-		return id(status(enviar("/api/vendas", "{\"valorTotal\": %s, \"clienteId\": %d, \"pagamentos\": [{\"forma\": \"%s\", \"valor\": %s}]}"
-				.formatted(valor, cliente, forma, valor)), 201));
-	}
-
-	void venderNoCrediario(long cliente, String valor) throws Exception {
-		status(enviar("/api/vendas", """
-				{"valorTotal": %s, "clienteId": %d, "pagamentos": [{"forma": "CREDIARIO", "valor": %s}], "crediario": {"parcelas": 2}}"""
-				.formatted(valor, cliente, valor)), 201);
 	}
 
 	BigDecimal saldoDeCredito(long cliente) throws Exception {
