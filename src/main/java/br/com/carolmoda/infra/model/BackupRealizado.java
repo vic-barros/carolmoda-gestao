@@ -65,8 +65,8 @@ public class BackupRealizado {
 	private Long solicitadoPor;
 
 	public static BackupRealizado sucesso(MotivoDoBackup motivo, LocalDateTime inicio, String arquivo, long tamanho,
-			SituacaoDaCopia nuvem, SituacaoDaCopia hd, Long solicitadoPor) {
-		BackupRealizado b = novo(motivo, inicio, solicitadoPor);
+			SituacaoDaCopia nuvem, SituacaoDaCopia hd, Long solicitadoPor, LocalDateTime fim) {
+		BackupRealizado b = novo(motivo, inicio, solicitadoPor, fim);
 		b.situacao = SUCESSO;
 		b.arquivo = arquivo;
 		b.tamanhoBytes = tamanho;
@@ -75,8 +75,9 @@ public class BackupRealizado {
 		return b;
 	}
 
-	public static BackupRealizado falha(MotivoDoBackup motivo, LocalDateTime inicio, String erro, Long solicitadoPor) {
-		BackupRealizado b = novo(motivo, inicio, solicitadoPor);
+	public static BackupRealizado falha(MotivoDoBackup motivo, LocalDateTime inicio, String erro, Long solicitadoPor,
+			LocalDateTime fim) {
+		BackupRealizado b = novo(motivo, inicio, solicitadoPor, fim);
 		b.situacao = FALHA;
 		b.erro = erro.length() > 1000 ? erro.substring(0, 1000) : erro;
 		b.copiaNuvem = SituacaoDaCopia.FALHOU;
@@ -84,11 +85,12 @@ public class BackupRealizado {
 		return b;
 	}
 
-	private static BackupRealizado novo(MotivoDoBackup motivo, LocalDateTime inicio, Long solicitadoPor) {
+	private static BackupRealizado novo(MotivoDoBackup motivo, LocalDateTime inicio, Long solicitadoPor,
+			LocalDateTime fim) {
 		BackupRealizado b = new BackupRealizado();
 		b.motivo = motivo;
 		b.iniciadoEm = inicio;
-		b.concluidoEm = LocalDateTime.now();
+		b.concluidoEm = fim;
 		b.solicitadoPor = solicitadoPor;
 		return b;
 	}

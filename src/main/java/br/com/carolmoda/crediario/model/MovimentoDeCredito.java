@@ -57,14 +57,14 @@ public class MovimentoDeCredito {
 
 	/** @param valor positivo para entrada, negativo para uso */
 	public MovimentoDeCredito(Long clienteId, TipoDeCredito tipo, BigDecimal valor, Long devolucaoId, Long vendaId,
-			Long recebimentoId, Long registradoPor) {
+			Long recebimentoId, Long registradoPor, LocalDateTime agora) {
 		this.clienteId = clienteId;
 		this.tipo = tipo;
 		this.valor = valor;
 		this.devolucaoId = devolucaoId;
 		this.vendaId = vendaId;
 		this.recebimentoId = recebimentoId;
-		this.registradoEm = LocalDateTime.now();
+		this.registradoEm = agora;
 		this.registradoPor = registradoPor;
 	}
 

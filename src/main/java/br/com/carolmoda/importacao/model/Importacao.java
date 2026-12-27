@@ -59,7 +59,8 @@ public class Importacao {
 	private Long importadaPor;
 
 	public Importacao(String arquivo, String hashArquivo, int linhas, int clientesNovas, int clientesExistentes,
-			int familiasNovas, int compras, BigDecimal valorTotal, Long idUsuaria) {
+			int familiasNovas, int compras, BigDecimal valorTotal, Long idUsuaria,
+			LocalDateTime agora) {
 		this.arquivo = arquivo;
 		this.hashArquivo = hashArquivo;
 		this.linhas = linhas;
@@ -68,7 +69,7 @@ public class Importacao {
 		this.familiasNovas = familiasNovas;
 		this.compras = compras;
 		this.valorTotal = valorTotal;
-		this.importadaEm = LocalDateTime.now();
+		this.importadaEm = agora;
 		this.importadaPor = idUsuaria;
 	}
 

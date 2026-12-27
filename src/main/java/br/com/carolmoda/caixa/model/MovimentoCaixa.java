@@ -48,12 +48,13 @@ public class MovimentoCaixa {
 	@Column(name = "registrado_por", nullable = false, updatable = false)
 	private Long registradoPor;
 
-	public MovimentoCaixa(Long sessaoId, TipoDeMovimento tipo, BigDecimal valor, String motivo, Long idUsuaria) {
+	public MovimentoCaixa(Long sessaoId, TipoDeMovimento tipo, BigDecimal valor, String motivo, Long idUsuaria,
+			LocalDateTime agora) {
 		this.sessaoId = sessaoId;
 		this.tipo = tipo;
 		this.valor = valor;
 		this.motivo = motivo.strip();
-		this.registradoEm = LocalDateTime.now();
+		this.registradoEm = agora;
 		this.registradoPor = idUsuaria;
 	}
 

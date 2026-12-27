@@ -1,5 +1,6 @@
 package br.com.carolmoda;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -35,6 +36,9 @@ public abstract class TesteDeApi {
 	@Autowired
 	protected UsuarioService usuarios;
 
+	@Autowired
+	protected RelogioDeTeste relogio;
+
 	protected Long idUsuaria;
 	protected MockHttpSession sessao;
 
@@ -46,6 +50,11 @@ public abstract class TesteDeApi {
 				.content("{\"login\":\"%s\",\"senha\":\"%s\"}".formatted(LOGIN, SENHA)))
 				.andExpect(status().isOk())
 				.andReturn().getRequest().getSession(false);
+	}
+
+	@AfterEach
+	void relogioDeVolta() {
+		relogio.voltarAoNormal();
 	}
 
 }

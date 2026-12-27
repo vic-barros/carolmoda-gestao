@@ -1,7 +1,9 @@
 package br.com.carolmoda.caixa.service;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -54,6 +56,8 @@ public class CaixaService {
 	private final List<FonteDeLancamentos> fontes;
 	private final UsuarioAtual usuarioAtual;
 	private final ApplicationEventPublisher eventos;
+
+	private final Clock relogio;
 
 	@Transactional(readOnly = true)
 	public Optional<SessaoDeCaixaResumo> atual() {
@@ -133,7 +137,7 @@ public class CaixaService {
 		if (sessoes.findBySituacao(SessaoCaixa.Situacao.ABERTA).isPresent()) {
 			throw new RegraDeNegocioException("O caixa já está aberto.");
 		}
-		SessaoCaixa sessao = sessoes.save(new SessaoCaixa(Dinheiro.normalizar(trocoInicial), usuarioAtual.obter().id()));
+		SessaoCaixa sessao = sessoes.save(new SessaoCaixa(Dinheiro.normalizar(trocoInicial), usuarioAtual.obter().id(), LocalDateTime.now(relogio)));
 		return resumo(sessao);
 	}
 
@@ -147,7 +151,7 @@ public class CaixaService {
 						.formatted(Dinheiro.formatar(valorNormalizado), Dinheiro.formatar(naGaveta)));
 			}
 		}
-		movimentos.save(new MovimentoCaixa(sessao.getId(), tipo, valorNormalizado, motivo, usuarioAtual.obter().id()));
+		movimentos.save(new MovimentoCaixa(sessao.getId(), tipo, valorNormalizado, motivo, usuarioAtual.obter().id(), LocalDateTime.now(relogio)));
 		return resumo(sessao);
 	}
 
@@ -175,7 +179,7 @@ public class CaixaService {
 		}
 
 		conferencias.saveAll(lista);
-		sessao.fechar(usuarioAtual.obter().id(), observacao);
+		sessao.fechar(usuarioAtual.obter().id(), observacao, LocalDateTime.now(relogio));
 		eventos.publishEvent(new CaixaFechado(sessao.getId(), sessao.getFechadaEm()));
 		return resumo(sessao);
 	}

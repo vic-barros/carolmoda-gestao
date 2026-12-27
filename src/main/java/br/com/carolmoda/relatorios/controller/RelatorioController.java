@@ -1,5 +1,6 @@
 package br.com.carolmoda.relatorios.controller;
 
+import java.time.Clock;
 import java.time.LocalDate;
 
 import org.springframework.format.annotation.DateTimeFormat;
@@ -36,23 +37,25 @@ class RelatorioController {
 	private final RelatorioService relatorios;
 	private final ExportacaoDoMovimento exportacao;
 
+	private final Clock relogio;
+
 	/** Tela inicial: o dia ({@code ?data=2026-12-12}; sem a data, hoje) (RF58). */
 	@GetMapping("/dashboard/dia")
 	DiaDeVendas dia(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate data) {
-		return dashboard.dia(data != null ? data : LocalDate.now());
+		return dashboard.dia(data != null ? data : LocalDate.now(relogio));
 	}
 
 	/** O mês, com calendário e comparativos ({@code ?ano=2026&mes=12}; sem eles, o mês atual) (RF59–RF61). */
 	@GetMapping("/dashboard/mes")
 	MesDeVendas mes(@RequestParam(required = false) Integer ano, @RequestParam(required = false) Integer mes) {
-		LocalDate hoje = LocalDate.now();
+		LocalDate hoje = LocalDate.now(relogio);
 		return dashboard.mes(ano != null ? ano : hoje.getYear(), mes != null ? mes : hoje.getMonthValue());
 	}
 
 	/** Evolução no ano ({@code ?ano=2026}; sem ele, o ano atual) (RF62). */
 	@GetMapping("/dashboard/ano")
 	AnoDeVendas ano(@RequestParam(required = false) Integer ano) {
-		return dashboard.ano(ano != null ? ano : LocalDate.now().getYear());
+		return dashboard.ano(ano != null ? ano : LocalDate.now(relogio).getYear());
 	}
 
 	/** Vendas por período, forma e vendedora (RF31). */

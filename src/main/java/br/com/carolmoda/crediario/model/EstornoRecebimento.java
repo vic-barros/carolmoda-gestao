@@ -42,11 +42,12 @@ public class EstornoRecebimento {
 	@Column(name = "estornado_por", nullable = false, updatable = false)
 	private Long estornadoPor;
 
-	public EstornoRecebimento(Long recebimentoId, Long sessaoCaixaId, String motivo, Long idUsuaria) {
+	public EstornoRecebimento(Long recebimentoId, Long sessaoCaixaId, String motivo, Long idUsuaria,
+			LocalDateTime agora) {
 		this.recebimentoId = recebimentoId;
 		this.sessaoCaixaId = sessaoCaixaId;
 		this.motivo = motivo;
-		this.estornadoEm = LocalDateTime.now();
+		this.estornadoEm = agora;
 		this.estornadoPor = idUsuaria;
 	}
 

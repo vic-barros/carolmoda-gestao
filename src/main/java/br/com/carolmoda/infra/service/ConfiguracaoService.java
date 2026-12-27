@@ -1,5 +1,8 @@
 package br.com.carolmoda.infra.service;
 
+import java.time.Clock;
+import java.time.LocalDateTime;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,6 +27,8 @@ public class ConfiguracaoService {
 
 	private final ConfiguracaoLojaRepository configuracoes;
 	private final UsuarioAtual usuarioAtual;
+
+	private final Clock relogio;
 
 	@Transactional(readOnly = true)
 	public ConfiguracaoDaLoja atual() {
@@ -60,7 +65,7 @@ public class ConfiguracaoService {
 				nova.diasDeAntecedencia(), nova.textoLembreteAVencer().strip(), nova.textoLembreteVencida().strip(),
 				Texto.vazioComoNulo(nova.rodapeDoComprovante()),
 				nova.prazoTrocaDias() != null ? nova.prazoTrocaDias() : configuracao.getPrazoTrocaDias()),
-				usuarioAtual.obter().id());
+				usuarioAtual.obter().id(), LocalDateTime.now(relogio));
 		configuracoes.flush();
 		return resumo(configuracao);
 	}

@@ -74,7 +74,7 @@ public class RecebimentoCrediario {
 
 	public RecebimentoCrediario(Long clienteId, Long sessaoCaixaId, BigDecimal valor, FormaDePagamento forma,
 			BigDecimal dinheiroRecebido, BigDecimal troco, String observacao, List<Abatimento> abatimentos,
-			Long idUsuaria) {
+			Long idUsuaria, LocalDateTime agora) {
 		this.clienteId = clienteId;
 		this.sessaoCaixaId = sessaoCaixaId;
 		this.valor = valor;
@@ -83,7 +83,7 @@ public class RecebimentoCrediario {
 		this.troco = troco;
 		this.observacao = observacao;
 		this.abatimentos.addAll(abatimentos);
-		this.recebidoEm = LocalDateTime.now();
+		this.recebidoEm = agora;
 		this.recebidoPor = idUsuaria;
 	}
 

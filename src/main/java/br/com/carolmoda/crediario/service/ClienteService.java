@@ -1,5 +1,7 @@
 package br.com.carolmoda.crediario.service;
 
+import java.time.Clock;
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -42,6 +44,8 @@ public class ClienteService {
 
 	private final ClienteRepository clientes;
 	private final UsuarioAtual usuarioAtual;
+
+	private final Clock relogio;
 
 	@Transactional(readOnly = true)
 	public Pagina<ClienteResumo> buscar(String termo, boolean incluirInativas, int pagina, int tamanho) {
@@ -114,12 +118,12 @@ public class ClienteService {
 		if (normalizados.cpf() != null && clientes.existsByCpf(normalizados.cpf())) {
 			throw new RegraDeNegocioException("Já existe uma cliente cadastrada com este CPF.");
 		}
-		return resumo(clientes.save(new Cliente(normalizados, usuarioAtual.obter().id())));
+		return resumo(clientes.save(new Cliente(normalizados, usuarioAtual.obter().id(), LocalDateTime.now(relogio))));
 	}
 
 	/** Cliente nova vinda das fichas em papel, com os dados já conferidos pela importação. */
 	public Cliente cadastrarDoPapel(DadosDaCliente dados) {
-		return clientes.save(new Cliente(dados, usuarioAtual.obter().id()));
+		return clientes.save(new Cliente(dados, usuarioAtual.obter().id(), LocalDateTime.now(relogio)));
 	}
 
 	public ClienteResumo atualizar(Long id, NovosDadosDaCliente dados) {
@@ -129,7 +133,7 @@ public class ClienteService {
 			throw new RegraDeNegocioException("Já existe outra cliente cadastrada com este CPF.");
 		}
 		ConflitoDeEdicaoException.conferir(dados.versao(), cliente.getVersao());
-		cliente.atualizar(normalizados, usuarioAtual.obter().id());
+		cliente.atualizar(normalizados, usuarioAtual.obter().id(), LocalDateTime.now(relogio));
 		clientes.flush();
 		return resumo(cliente);
 	}
@@ -139,22 +143,22 @@ public class ClienteService {
 	 * deve no crediário (RN19) é conferida pelo caso de uso {@code InativarCliente}, que chama este método.
 	 */
 	public void inativar(Long id) {
-		buscarEntidade(id).inativar(usuarioAtual.obter().id());
+		buscarEntidade(id).inativar(usuarioAtual.obter().id(), LocalDateTime.now(relogio));
 		clientes.flush();
 	}
 
 	public void reativar(Long id) {
-		buscarEntidade(id).reativar(usuarioAtual.obter().id());
+		buscarEntidade(id).reativar(usuarioAtual.obter().id(), LocalDateTime.now(relogio));
 		clientes.flush();
 	}
 
 	public void entrarNaFamilia(Long clienteId, Long familiaId) {
-		buscarEntidade(clienteId).entrarNaFamilia(familiaId, usuarioAtual.obter().id());
+		buscarEntidade(clienteId).entrarNaFamilia(familiaId, usuarioAtual.obter().id(), LocalDateTime.now(relogio));
 		clientes.flush();
 	}
 
 	public void sairDaFamilia(Long clienteId) {
-		buscarEntidade(clienteId).sairDaFamilia(usuarioAtual.obter().id());
+		buscarEntidade(clienteId).sairDaFamilia(usuarioAtual.obter().id(), LocalDateTime.now(relogio));
 		clientes.flush();
 	}
 

@@ -1,6 +1,8 @@
 package br.com.carolmoda.crediario.service;
 
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.LocalDateTime;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,6 +29,8 @@ public class CreditoService {
 	private final MovimentoDeCreditoRepository movimentos;
 	private final UsuarioAtual usuarioAtual;
 
+	private final Clock relogio;
+
 	@Transactional(readOnly = true)
 	public BigDecimal saldo(Long clienteId) {
 		return Dinheiro.normalizar(movimentos.saldo(clienteId));
@@ -42,7 +46,7 @@ public class CreditoService {
 	/** A devolução de uma venda virou crédito para a cliente. */
 	public BigDecimal creditarDevolucao(Long clienteId, BigDecimal valor, Long devolucaoId, Long vendaId) {
 		movimentos.save(new MovimentoDeCredito(clienteId, TipoDeCredito.DEVOLUCAO, valor, devolucaoId, vendaId, null,
-				usuarioAtual.obter().id()));
+				usuarioAtual.obter().id(), LocalDateTime.now(relogio)));
 		return saldo(clienteId);
 	}
 
@@ -60,27 +64,27 @@ public class CreditoService {
 	public void usarEmVenda(Long clienteId, Long vendaId, BigDecimal valor) {
 		conferirSaldo(clienteId, valor);
 		movimentos.save(new MovimentoDeCredito(clienteId, TipoDeCredito.USO_EM_VENDA, valor.negate(), null, vendaId, null,
-				usuarioAtual.obter().id()));
+				usuarioAtual.obter().id(), LocalDateTime.now(relogio)));
 	}
 
 	/** A venda que usou crédito foi cancelada: o que foi usado volta para a cliente. */
 	public void devolverDaVendaCancelada(Long vendaId) {
 		movimentos.findByVendaIdAndTipo(vendaId, TipoDeCredito.USO_EM_VENDA)
 				.forEach(uso -> movimentos.save(new MovimentoDeCredito(uso.getClienteId(), TipoDeCredito.VENDA_CANCELADA,
-						uso.getValor().negate(), null, vendaId, null, usuarioAtual.obter().id())));
+						uso.getValor().negate(), null, vendaId, null, usuarioAtual.obter().id(), LocalDateTime.now(relogio))));
 	}
 
 	/** Usa o crédito para pagar parcelas do crediário. */
 	public void usarEmPagamento(Long clienteId, Long recebimentoId, BigDecimal valor) {
 		movimentos.save(new MovimentoDeCredito(clienteId, TipoDeCredito.USO_EM_PAGAMENTO, valor.negate(), null, null,
-				recebimentoId, usuarioAtual.obter().id()));
+				recebimentoId, usuarioAtual.obter().id(), LocalDateTime.now(relogio)));
 	}
 
 	/** O pagamento feito com crédito foi estornado: o crédito volta para a cliente. */
 	public void devolverDoPagamentoEstornado(Long recebimentoId) {
 		movimentos.findByRecebimentoIdAndTipo(recebimentoId, TipoDeCredito.USO_EM_PAGAMENTO)
 				.forEach(uso -> movimentos.save(new MovimentoDeCredito(uso.getClienteId(), TipoDeCredito.PAGAMENTO_ESTORNADO,
-						uso.getValor().negate(), null, null, recebimentoId, usuarioAtual.obter().id())));
+						uso.getValor().negate(), null, null, recebimentoId, usuarioAtual.obter().id(), LocalDateTime.now(relogio))));
 	}
 
 	private static MovimentoDoCredito resumo(MovimentoDeCredito m) {

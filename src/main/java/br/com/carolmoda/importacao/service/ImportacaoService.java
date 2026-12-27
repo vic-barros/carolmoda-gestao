@@ -3,7 +3,9 @@ package br.com.carolmoda.importacao.service;
 import java.math.BigDecimal;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.time.Clock;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -16,8 +18,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import br.com.carolmoda.crediario.dto.CompraDoPapel;
-import br.com.carolmoda.crediario.dto.ConferenciaDaFicha;
 import br.com.carolmoda.crediario.dto.ConferenciaDaFicha.ErroDeLinha;
+import br.com.carolmoda.crediario.dto.ConferenciaDaFicha;
 import br.com.carolmoda.crediario.dto.FichaDoPapel;
 import br.com.carolmoda.crediario.dto.GravacaoDoPapel;
 import br.com.carolmoda.crediario.service.ImportacaoDoCrediario;
@@ -58,6 +60,8 @@ public class ImportacaoService {
 	private final ImportacaoRepository importacoes;
 	private final UsuarioAtual usuarioAtual;
 
+	private final Clock relogio;
+
 	@Transactional(readOnly = true)
 	public ConferenciaDaImportacao conferir(String arquivo, byte[] bytes) {
 		return conferencia(arquivo, bytes).resultado();
@@ -73,7 +77,7 @@ public class ImportacaoService {
 		}
 		Importacao importacao = importacoes.save(new Importacao(nomeDoArquivo(arquivo), c.hash(), r.linhas(),
 				r.clientesNovas(), r.clientesExistentes(), r.familiasNovas(), r.compras(), r.valorTotal(),
-				usuarioAtual.obter().id()));
+				usuarioAtual.obter().id(), LocalDateTime.now(relogio)));
 		GravacaoDoPapel gravacao = crediario.gravar(importacao.getId(), c.fichas());
 		if (gravacao.compras() != r.compras() || gravacao.clientesNovas() != r.clientesNovas()) {
 			// Não deveria acontecer: conferência e gravação usam as mesmas regras. Se acontecer, desfaz tudo.
@@ -103,7 +107,7 @@ public class ImportacaoService {
 			return new Conferencia(vazia(nome, List.of(erro)), List.of(), hash);
 		}
 
-		LocalDate hoje = LocalDate.now();
+		LocalDate hoje = LocalDate.now(relogio);
 		Interpretacao lida = interpretador.interpretar(leitor.ler(bytes), hoje);
 		List<FichaDoPapel> fichas = lida.fichas();
 		List<ConferenciaDaFicha> conferidas = crediario.conferir(fichas);

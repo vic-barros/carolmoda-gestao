@@ -53,23 +53,25 @@ public class Devolucao {
 	@Column(name = "registrada_por", nullable = false, updatable = false)
 	private Long registradaPor;
 
-	public static Devolucao emDinheiro(Long vendaId, BigDecimal valor, String motivo, Long sessaoCaixaId, Long idUsuaria) {
-		return new Devolucao(vendaId, valor, motivo, DestinoDaDevolucao.DINHEIRO, null, sessaoCaixaId, idUsuaria);
+	public static Devolucao emDinheiro(Long vendaId, BigDecimal valor, String motivo, Long sessaoCaixaId, Long idUsuaria,
+			LocalDateTime agora) {
+		return new Devolucao(vendaId, valor, motivo, DestinoDaDevolucao.DINHEIRO, null, sessaoCaixaId, idUsuaria, agora);
 	}
 
-	public static Devolucao emCredito(Long vendaId, BigDecimal valor, String motivo, Long clienteId, Long idUsuaria) {
-		return new Devolucao(vendaId, valor, motivo, DestinoDaDevolucao.CREDITO, clienteId, null, idUsuaria);
+	public static Devolucao emCredito(Long vendaId, BigDecimal valor, String motivo, Long clienteId, Long idUsuaria,
+			LocalDateTime agora) {
+		return new Devolucao(vendaId, valor, motivo, DestinoDaDevolucao.CREDITO, clienteId, null, idUsuaria, agora);
 	}
 
 	private Devolucao(Long vendaId, BigDecimal valor, String motivo, DestinoDaDevolucao destino, Long clienteId,
-			Long sessaoCaixaId, Long idUsuaria) {
+			Long sessaoCaixaId, Long idUsuaria, LocalDateTime agora) {
 		this.vendaId = vendaId;
 		this.valor = valor;
 		this.motivo = motivo;
 		this.destino = destino;
 		this.clienteId = clienteId;
 		this.sessaoCaixaId = sessaoCaixaId;
-		this.registradaEm = LocalDateTime.now();
+		this.registradaEm = agora;
 		this.registradaPor = idUsuaria;
 	}
 

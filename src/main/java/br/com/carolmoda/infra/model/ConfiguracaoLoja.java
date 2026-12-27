@@ -69,7 +69,7 @@ public class ConfiguracaoLoja {
 	@Column(name = "atualizada_por")
 	private Long atualizadaPor;
 
-	public void atualizar(Dados dados, Long idUsuaria) {
+	public void atualizar(Dados dados, Long idUsuaria, LocalDateTime agora) {
 		this.nomeDaLoja = dados.nomeDaLoja();
 		this.razaoSocial = dados.razaoSocial();
 		this.cnpj = dados.cnpj();
@@ -81,7 +81,7 @@ public class ConfiguracaoLoja {
 		this.textoLembreteVencida = dados.textoLembreteVencida();
 		this.rodapeDoComprovante = dados.rodapeDoComprovante();
 		this.prazoTrocaDias = dados.prazoTrocaDias();
-		this.atualizadaEm = LocalDateTime.now();
+		this.atualizadaEm = agora;
 		this.atualizadaPor = idUsuaria;
 	}
 
