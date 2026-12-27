@@ -1,10 +1,14 @@
 package br.com.carolmoda;
 
+import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MvcResult;
+
+import br.com.carolmoda.infra.config.PropriedadesDeBackup;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -15,6 +19,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
  * transação aberta, nunca veriam.
  */
 class TelasSemTransacaoTests extends TesteSemTransacao {
+
+	@Autowired
+	PropriedadesDeBackup backup;
 
 	@Test
 	void todasAsTelasAbremComDadosDeVerdade() throws Exception {
@@ -71,6 +78,21 @@ class TelasSemTransacaoTests extends TesteSemTransacao {
 		// o fechamento também lê tudo do dia
 		status(enviar("/api/caixa/fechar", "{}"), 200);
 		assertThat(codigo(mvc.perform(get("/api/caixa/sessoes/" + sessaoDoCaixa).session(sessao)).andReturn())).isEqualTo(200);
+	}
+
+	/**
+	 * Estes testes gravam de verdade e fecham o caixa. O .env da máquina pode apontar o backup para o Google Drive ou
+	 * para o HD externo: se o perfil de teste não desligasse isso, cada execução copiaria dumps de teste para lá e a
+	 * limpeza dos antigos apagaria backups reais.
+	 */
+	@Test
+	void testesNuncaUsamAsPastasDeBackupDeVerdade() {
+		assertThat(backup.pastaNuvem()).isEmpty();
+		assertThat(backup.pastaHd()).isEmpty();
+		assertThat(backup.aoFecharOCaixa()).isFalse();
+		assertThat(backup.aoIniciar()).isFalse();
+		assertThat(Path.of(backup.pasta()).toAbsolutePath().normalize())
+				.startsWithRaw(Path.of("target").toAbsolutePath().normalize());
 	}
 
 }

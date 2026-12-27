@@ -28,7 +28,9 @@ class GatilhosDeBackup {
 	@Async
 	@TransactionalEventListener
 	public void caixaFechado(CaixaFechado evento) {
-		fazerSemErro(MotivoDoBackup.FECHAMENTO_DO_CAIXA);
+		if (propriedades.aoFecharOCaixa()) {
+			fazerSemErro(MotivoDoBackup.FECHAMENTO_DO_CAIXA);
+		}
 	}
 
 	@Async

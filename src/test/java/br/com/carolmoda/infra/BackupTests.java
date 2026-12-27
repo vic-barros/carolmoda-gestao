@@ -4,6 +4,9 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Stream;
 
@@ -14,13 +17,16 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.event.ApplicationEvents;
 import org.springframework.test.context.event.RecordApplicationEvents;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import br.com.carolmoda.TesteDeApi;
 import br.com.carolmoda.caixa.dto.CaixaFechado;
+import br.com.carolmoda.infra.dto.BackupResumo;
 import br.com.carolmoda.infra.dto.MotivoDoBackup;
 import br.com.carolmoda.infra.service.BackupService;
 import br.com.carolmoda.infra.service.GeradorDeDump;
@@ -39,6 +45,7 @@ class BackupTests extends TesteDeApi {
 	static final Path LOCAL;
 	static final Path NUVEM;
 	static final AtomicBoolean FALHAR = new AtomicBoolean(false);
+	static final AtomicBoolean HAVIA_TRANSACAO = new AtomicBoolean(false);
 
 	static {
 		try {
@@ -68,6 +75,7 @@ class BackupTests extends TesteDeApi {
 		@Primary
 		GeradorDeDump geradorFalso() {
 			return destino -> {
+				HAVIA_TRANSACAO.set(TransactionSynchronizationManager.isActualTransactionActive());
 				if (FALHAR.get()) {
 					Files.writeString(destino, "pela metade");
 					throw new IOException("O pg_dump terminou com erro: conexão recusada");
@@ -84,9 +92,13 @@ class BackupTests extends TesteDeApi {
 	@Autowired
 	ApplicationEvents eventos;
 
+	@Autowired
+	JdbcTemplate jdbc;
+
 	@BeforeEach
 	void limpar() throws IOException {
 		FALHAR.set(false);
+		HAVIA_TRANSACAO.set(true);
 		for (Path pasta : List.of(LOCAL, NUVEM)) {
 			if (Files.isDirectory(pasta)) {
 				try (Stream<Path> arquivos = Files.list(pasta)) {
@@ -154,6 +166,32 @@ class BackupTests extends TesteDeApi {
 				.andExpect(jsonPath("$.emDia").value(false))
 				.andExpect(jsonPath("$.ultimoComSucesso").doesNotExist())
 				.andExpect(jsonPath("$.recentes[0].situacao").value("FALHA"));
+	}
+
+	@Test
+	void backupInterrompidoAntesNaoDeixaSobraNaPasta() throws Exception {
+		Files.createDirectories(LOCAL);
+		Files.writeString(LOCAL.resolve("carolmoda-2026-01-01_180000.dump.parcial"), "pela metade");
+
+		backup.fazer(MotivoDoBackup.MANUAL, idUsuaria);
+
+		assertThat(arquivos(LOCAL)).hasSize(1).allMatch(nome -> nome.endsWith(".dump"));
+	}
+
+	@Test
+	void naoSeguraConexaoDoBancoEnquantoOPgDumpRoda() throws Exception {
+		// Fora da thread do teste, para a transação do próprio teste não contar.
+		ExecutorService outra = Executors.newSingleThreadExecutor();
+		try {
+			BackupResumo feito = outra.submit(() -> backup.fazer(MotivoDoBackup.MANUAL, null)).get(30, TimeUnit.SECONDS);
+			assertThat(feito.situacao()).isEqualTo("SUCESSO");
+			assertThat(HAVIA_TRANSACAO.get()).isFalse();
+			// e a limpeza também fora, senão ela seria desfeita junto com a transação do teste
+			outra.submit(() -> jdbc.update("DELETE FROM backup_realizado WHERE id = ?", feito.id())).get();
+		}
+		finally {
+			outra.shutdownNow();
+		}
 	}
 
 	@Test
