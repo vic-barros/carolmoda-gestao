@@ -45,9 +45,9 @@ public class Familia {
 	@Column(name = "criada_por", nullable = false, updatable = false)
 	private Long criadaPor;
 
-	public Familia(String nome, Long idUsuaria) {
+	public Familia(String nome, Long idUsuaria, LocalDateTime agora) {
 		renomear(nome);
-		this.criadaEm = LocalDateTime.now();
+		this.criadaEm = agora;
 		this.criadaPor = idUsuaria;
 	}
 

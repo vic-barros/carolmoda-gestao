@@ -1,6 +1,7 @@
 package br.com.carolmoda.notificacoes.service;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
@@ -39,8 +40,10 @@ public class ConsultaDoPainel {
 	private final ConfiguracaoService configuracoes;
 	private final LembreteEnviadoRepository lembretes;
 
+	private final Clock relogio;
+
 	public PainelDeVencimentos painel() {
-		LocalDate hoje = LocalDate.now();
+		LocalDate hoje = LocalDate.now(relogio);
 		ConfiguracaoDaLoja loja = configuracoes.atual();
 		List<ParcelaEmAberto> abertas = consulta.parcelasEmAberto(null, hoje.plusDays(loja.diasDeAntecedencia()), null,
 				null);
@@ -61,7 +64,7 @@ public class ConsultaDoPainel {
 
 	/** Só os números, para o contador do topo, que a tela consulta várias vezes ao dia (RF40). */
 	public ContadorDeAvisos contador() {
-		LocalDate hoje = LocalDate.now();
+		LocalDate hoje = LocalDate.now(relogio);
 		int antecedencia = configuracoes.atual().diasDeAntecedencia();
 		List<ParcelaEmAberto> abertas = consulta.parcelasEmAberto(null, hoje.plusDays(antecedencia), null, null);
 		int vencidas = contar(abertas, SituacaoDaParcela.VENCIDA);

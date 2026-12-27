@@ -99,7 +99,8 @@ public class Venda {
 	 *                         {@code null} quando ela deu o valor exato
 	 */
 	public Venda(Long sessaoCaixaId, BigDecimal valorTotal, String descricao, Long clienteId,
-			List<Pagamento> pagamentos, BigDecimal dinheiroRecebido, Long idUsuaria) {
+			List<Pagamento> pagamentos, BigDecimal dinheiroRecebido, Long idUsuaria,
+			LocalDateTime agora) {
 		if (pagamentos.isEmpty()) {
 			throw new RegraDeNegocioException("Informe pelo menos uma forma de pagamento.");
 		}
@@ -120,7 +121,7 @@ public class Venda {
 		this.troco = calcularTroco(pagamentos, dinheiroRecebido);
 		this.dinheiroRecebido = dinheiroRecebido;
 		this.situacao = SituacaoDaVenda.CONCLUIDA;
-		this.registradaEm = LocalDateTime.now();
+		this.registradaEm = agora;
 		this.registradaPor = idUsuaria;
 	}
 
@@ -146,12 +147,12 @@ public class Venda {
 		return situacao == SituacaoDaVenda.CANCELADA;
 	}
 
-	public void cancelar(Long idUsuaria, String motivo) {
+	public void cancelar(Long idUsuaria, String motivo, LocalDateTime agora) {
 		if (estaCancelada()) {
 			throw new RegraDeNegocioException("Esta venda já foi cancelada.");
 		}
 		this.situacao = SituacaoDaVenda.CANCELADA;
-		this.canceladaEm = LocalDateTime.now();
+		this.canceladaEm = agora;
 		this.canceladaPor = idUsuaria;
 		this.motivoCancelamento = motivo;
 	}

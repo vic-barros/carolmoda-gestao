@@ -48,11 +48,11 @@ public class Usuario {
 	@Column(name = "criado_em", nullable = false, updatable = false)
 	private LocalDateTime criadoEm;
 
-	public Usuario(String nome, String login, String senhaHash) {
+	public Usuario(String nome, String login, String senhaHash, LocalDateTime agora) {
 		this.nome = nome.strip();
 		this.login = normalizarLogin(login);
 		this.senhaHash = senhaHash;
-		this.criadoEm = LocalDateTime.now();
+		this.criadoEm = agora;
 	}
 
 	/** Logins são guardados sem espaços nas pontas e em minúsculas, para "Carol" e "carol" serem a mesma pessoa. */

@@ -41,6 +41,9 @@ public abstract class TesteSemTransacao {
 	@Autowired
 	protected JdbcTemplate jdbc;
 
+	@Autowired
+	protected RelogioDeTeste relogio;
+
 	protected MockHttpSession sessao;
 	private int telefone = 20000;
 
@@ -55,6 +58,7 @@ public abstract class TesteSemTransacao {
 	/** Só a configuração da loja (da migração V9) fica; o resto volta a ficar vazio. */
 	@AfterEach
 	void limpar() {
+		relogio.voltarAoNormal();
 		jdbc.execute("""
 				TRUNCATE abatimento, backup_realizado, conferencia_caixa, conta_crediario, credito_cliente, devolucao,
 				estorno_recebimento, familia, importacao, lembrete_enviado, movimento_caixa, pagamento_venda, parcela,

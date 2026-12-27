@@ -1,5 +1,7 @@
 package br.com.carolmoda.crediario.service;
 
+import java.time.Clock;
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -27,6 +29,8 @@ public class FamiliaService {
 
 	private final FamiliaRepository familias;
 	private final UsuarioAtual usuarioAtual;
+
+	private final Clock relogio;
 
 	@Transactional(readOnly = true)
 	public List<Familia> buscar(String termo) {
@@ -57,7 +61,7 @@ public class FamiliaService {
 	}
 
 	public Familia criar(String nome) {
-		return familias.save(new Familia(nome, usuarioAtual.obter().id()));
+		return familias.save(new Familia(nome, usuarioAtual.obter().id(), LocalDateTime.now(relogio)));
 	}
 
 	public Familia renomear(Long id, String nome) {

@@ -139,6 +139,14 @@
     <build>
         <plugins>
             <plugin>
+                <!-- Os testes rodam no fuso da loja, como o sistema em produção (CarolmodaGestaoApplication.main). -->
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <argLine>-Duser.timezone=America/Sao_Paulo</argLine>
+                </configuration>
+            </plugin>
+            <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
             </plugin>

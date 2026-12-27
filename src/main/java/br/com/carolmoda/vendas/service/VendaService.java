@@ -1,7 +1,9 @@
 package br.com.carolmoda.vendas.service;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 
@@ -37,6 +39,8 @@ public class VendaService {
 	private final DevolucaoRepository devolucoes;
 	private final UsuarioAtual usuarioAtual;
 
+	private final Clock relogio;
+
 	/** As formas de pagamento da venda, com os valores normalizados. */
 	public List<Pagamento> pagamentos(NovaVenda nova) {
 		return nova.pagamentos().stream()
@@ -50,7 +54,7 @@ public class VendaService {
 	 */
 	public Venda montar(Long sessaoId, NovaVenda nova, List<Pagamento> pagamentos) {
 		Venda venda = new Venda(sessaoId, Dinheiro.normalizar(nova.valorTotal()), Texto.vazioComoNulo(nova.descricao()),
-				nova.clienteId(), pagamentos, Dinheiro.normalizar(nova.dinheiroRecebido()), usuarioAtual.obter().id());
+				nova.clienteId(), pagamentos, Dinheiro.normalizar(nova.dinheiroRecebido()), usuarioAtual.obter().id(), LocalDateTime.now(relogio));
 		BigDecimal aPrazo = venda.valorNoCrediario();
 		if (aPrazo.signum() > 0 && nova.crediario() == null) {
 			throw new RegraDeNegocioException("Informe em quantas parcelas fica a parte do crediário.");
@@ -87,7 +91,7 @@ public class VendaService {
 	}
 
 	public void cancelar(Venda venda, String motivo) {
-		venda.cancelar(usuarioAtual.obter().id(), motivo.strip());
+		venda.cancelar(usuarioAtual.obter().id(), motivo.strip(), LocalDateTime.now(relogio));
 	}
 
 	/**
@@ -100,7 +104,7 @@ public class VendaService {
 			throw new RegraDeNegocioException("Esta venda foi cancelada; não há o que devolver.");
 		}
 		LocalDate dataDaCompra = venda.getRegistradaEm().toLocalDate();
-		if (ChronoUnit.DAYS.between(dataDaCompra, LocalDate.now()) > prazoTrocaDias) {
+		if (ChronoUnit.DAYS.between(dataDaCompra, LocalDate.now(relogio)) > prazoTrocaDias) {
 			throw new RegraDeNegocioException("Esta venda é de %s e já passou o prazo de troca de %d %s."
 					.formatted(Datas.formatar(dataDaCompra), prazoTrocaDias, prazoTrocaDias == 1 ? "dia" : "dias"));
 		}
@@ -126,11 +130,11 @@ public class VendaService {
 	}
 
 	public Devolucao devolverEmDinheiro(Long vendaId, BigDecimal valor, String motivo, Long sessaoId) {
-		return devolucoes.save(Devolucao.emDinheiro(vendaId, valor, motivo.strip(), sessaoId, usuarioAtual.obter().id()));
+		return devolucoes.save(Devolucao.emDinheiro(vendaId, valor, motivo.strip(), sessaoId, usuarioAtual.obter().id(), LocalDateTime.now(relogio)));
 	}
 
 	public Devolucao devolverEmCredito(Long vendaId, BigDecimal valor, String motivo, Long clienteId) {
-		return devolucoes.save(Devolucao.emCredito(vendaId, valor, motivo.strip(), clienteId, usuarioAtual.obter().id()));
+		return devolucoes.save(Devolucao.emCredito(vendaId, valor, motivo.strip(), clienteId, usuarioAtual.obter().id(), LocalDateTime.now(relogio)));
 	}
 
 	public static DevolucaoResumo resumo(Devolucao d, BigDecimal saldoDeCredito) {

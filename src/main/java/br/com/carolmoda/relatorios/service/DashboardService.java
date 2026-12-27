@@ -1,6 +1,7 @@
 package br.com.carolmoda.relatorios.service;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
@@ -43,6 +44,8 @@ public class DashboardService {
 	private final ConsultaDeVendas vendas;
 	private final ConsultaDoCrediario crediario;
 
+	private final Clock relogio;
+
 	/** Como foi o dia, comparado com o mesmo dia da semana anterior (RF58). */
 	public DiaDeVendas dia(LocalDate data) {
 		ResumoDeVendas resumo = vendas.resumo(data, data);
@@ -62,7 +65,7 @@ public class DashboardService {
 		if (mes < 1 || mes > 12) {
 			throw new RegraDeNegocioException("O mês precisa ser de 1 a 12.");
 		}
-		LocalDate hoje = LocalDate.now();
+		LocalDate hoje = LocalDate.now(relogio);
 		YearMonth ym = YearMonth.of(ano, mes);
 		LocalDate de = ym.atDay(1);
 		if (de.isAfter(hoje)) {
@@ -99,7 +102,7 @@ public class DashboardService {
 
 	/** Evolução mês a mês no ano (RF62), com o mês atual marcado como parcial. */
 	public AnoDeVendas ano(int ano) {
-		LocalDate hoje = LocalDate.now();
+		LocalDate hoje = LocalDate.now(relogio);
 		Map<Integer, List<TotalDoDia>> porMes = vendas.porDia(LocalDate.of(ano, 1, 1), LocalDate.of(ano, 12, 31)).stream()
 				.collect(Collectors.groupingBy(d -> d.data().getMonthValue()));
 		List<MesNoAno> meses = new ArrayList<>();

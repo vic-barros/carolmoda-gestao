@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -49,6 +50,8 @@ public class BackupService {
 	private final BackupRealizadoRepository backups;
 	private final ReentrantLock emAndamento = new ReentrantLock();
 
+	private final Clock relogio;
+
 	/**
 	 * Faz o backup agora. Nunca lança exceção por falha do backup: ela fica registrada no histórico.
 	 *
@@ -73,7 +76,7 @@ public class BackupService {
 	@Transactional(readOnly = true)
 	public boolean precisaDeBackup() {
 		return backups.findFirstBySituacaoOrderByConcluidoEmDescIdDesc(BackupRealizado.SUCESSO)
-				.map(b -> b.getConcluidoEm().isBefore(LocalDateTime.now().minusDays(1)))
+				.map(b -> b.getConcluidoEm().isBefore(LocalDateTime.now(relogio).minusDays(1)))
 				.orElse(true);
 	}
 
@@ -81,7 +84,7 @@ public class BackupService {
 	public SituacaoDoBackup situacao() {
 		BackupResumo ultimo = backups.findFirstBySituacaoOrderByConcluidoEmDescIdDesc(BackupRealizado.SUCESSO)
 				.map(BackupService::resumo).orElse(null);
-		boolean emDia = ultimo != null && ultimo.concluidoEm().isAfter(LocalDateTime.now().minus(PRAZO_EM_DIA));
+		boolean emDia = ultimo != null && ultimo.concluidoEm().isAfter(LocalDateTime.now(relogio).minus(PRAZO_EM_DIA));
 		String nuvem = vazioComoNulo(propriedades.pastaNuvem());
 		String hd = vazioComoNulo(propriedades.pastaHd());
 		return new SituacaoDoBackup(emDia, ultimo, Path.of(propriedades.pasta()).toAbsolutePath().toString(), nuvem,
@@ -90,7 +93,7 @@ public class BackupService {
 	}
 
 	private BackupRealizado executar(MotivoDoBackup motivo, Long solicitadoPor) {
-		LocalDateTime inicio = LocalDateTime.now();
+		LocalDateTime inicio = LocalDateTime.now(relogio);
 		String nome = PREFIXO + inicio.format(NOME) + EXTENSAO;
 		Path pasta = Path.of(propriedades.pasta());
 		Path parcial = pasta.resolve(nome + PARCIAL);
@@ -106,13 +109,13 @@ public class BackupService {
 			SituacaoDaCopia nuvem = copiar(arquivo, propriedades.pastaNuvem());
 			SituacaoDaCopia hd = copiar(arquivo, propriedades.pastaHd());
 			log.info("Backup {} concluído ({} bytes; nuvem: {}; HD: {})", nome, tamanho, nuvem, hd);
-			return BackupRealizado.sucesso(motivo, inicio, nome, tamanho, nuvem, hd, solicitadoPor);
+			return BackupRealizado.sucesso(motivo, inicio, nome, tamanho, nuvem, hd, solicitadoPor, LocalDateTime.now(relogio));
 		}
 		catch (Exception e) {
 			log.error("Backup falhou", e);
 			apagarSemErro(parcial);
 			String mensagem = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
-			return BackupRealizado.falha(motivo, inicio, mensagem, solicitadoPor);
+			return BackupRealizado.falha(motivo, inicio, mensagem, solicitadoPor, LocalDateTime.now(relogio));
 		}
 	}
 

@@ -1,5 +1,7 @@
 package br.com.carolmoda.seguranca.service;
 
+import java.time.Clock;
+import java.time.LocalDateTime;
 import java.util.List;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -27,6 +29,8 @@ public class UsuarioService {
 	private final UsuarioRepository usuarios;
 	private final PasswordEncoder codificador;
 
+	private final Clock relogio;
+
 	@Transactional(readOnly = true)
 	public List<UsuarioResumo> listar() {
 		return usuarios.findAllByOrderByNomeAsc().stream().map(UsuarioService::resumo).toList();
@@ -49,7 +53,7 @@ public class UsuarioService {
 			throw new RegraDeNegocioException("Já existe uma usuária com o login \"" + loginNormalizado + "\".");
 		}
 		validarSenha(senha);
-		Usuario usuario = usuarios.save(new Usuario(nome, loginNormalizado, codificador.encode(senha)));
+		Usuario usuario = usuarios.save(new Usuario(nome, loginNormalizado, codificador.encode(senha), LocalDateTime.now(relogio)));
 		return resumo(usuario);
 	}
 

@@ -69,35 +69,35 @@ public class Cliente {
 	@Column(name = "atualizado_por")
 	private Long atualizadoPor;
 
-	public Cliente(DadosDaCliente dados, Long idUsuaria) {
+	public Cliente(DadosDaCliente dados, Long idUsuaria, LocalDateTime agora) {
 		aplicar(dados);
-		this.criadoEm = LocalDateTime.now();
+		this.criadoEm = agora;
 		this.criadoPor = idUsuaria;
 	}
 
-	public void atualizar(DadosDaCliente dados, Long idUsuaria) {
+	public void atualizar(DadosDaCliente dados, Long idUsuaria, LocalDateTime agora) {
 		aplicar(dados);
-		registrarAlteracao(idUsuaria);
+		registrarAlteracao(idUsuaria, agora);
 	}
 
-	public void inativar(Long idUsuaria) {
+	public void inativar(Long idUsuaria, LocalDateTime agora) {
 		this.ativo = false;
-		registrarAlteracao(idUsuaria);
+		registrarAlteracao(idUsuaria, agora);
 	}
 
-	public void reativar(Long idUsuaria) {
+	public void reativar(Long idUsuaria, LocalDateTime agora) {
 		this.ativo = true;
-		registrarAlteracao(idUsuaria);
+		registrarAlteracao(idUsuaria, agora);
 	}
 
-	public void entrarNaFamilia(Long familiaId, Long idUsuaria) {
+	public void entrarNaFamilia(Long familiaId, Long idUsuaria, LocalDateTime agora) {
 		this.familiaId = familiaId;
-		registrarAlteracao(idUsuaria);
+		registrarAlteracao(idUsuaria, agora);
 	}
 
-	public void sairDaFamilia(Long idUsuaria) {
+	public void sairDaFamilia(Long idUsuaria, LocalDateTime agora) {
 		this.familiaId = null;
-		registrarAlteracao(idUsuaria);
+		registrarAlteracao(idUsuaria, agora);
 	}
 
 	private void aplicar(DadosDaCliente dados) {
@@ -109,8 +109,8 @@ public class Cliente {
 		this.observacoes = dados.observacoes();
 	}
 
-	private void registrarAlteracao(Long idUsuaria) {
-		this.atualizadoEm = LocalDateTime.now();
+	private void registrarAlteracao(Long idUsuaria, LocalDateTime agora) {
+		this.atualizadoEm = agora;
 		this.atualizadoPor = idUsuaria;
 	}
 

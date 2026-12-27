@@ -1,7 +1,9 @@
 package br.com.carolmoda.crediario.service;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -55,6 +57,8 @@ public class CrediarioService {
 	private final EstornoRecebimentoRepository estornos;
 	private final UsuarioAtual usuarioAtual;
 
+	private final Clock relogio;
+
 	/** Confere parcelas, intervalo e primeiro vencimento sem gravar nada (antes de registrar a venda). */
 	@Transactional(readOnly = true)
 	public void conferirPrazos(BigDecimal valor, PrazosDoCrediario prazos) {
@@ -75,7 +79,7 @@ public class CrediarioService {
 	 */
 	public ContaResumo abrirConta(Long clienteId, Long vendaId, BigDecimal valor, PrazosDoCrediario prazos) {
 		ContaCrediario conta = contas.save(novaConta(clienteId, vendaId, valor, prazos));
-		return ResumosDoCrediario.resumo(conta, Map.of(), LocalDate.now());
+		return ResumosDoCrediario.resumo(conta, Map.of(), LocalDate.now(relogio));
 	}
 
 	/** Contas de várias vendas de uma vez (lista de vendas do dia ou do período), pelo id da venda. */
@@ -86,7 +90,7 @@ public class CrediarioService {
 		}
 		List<ContaCrediario> lista = contas.findByVendaIdIn(vendaIds);
 		Map<Long, BigDecimal> pago = pagoPorParcela(lista.stream().flatMap(c -> c.getParcelas().stream()).toList());
-		LocalDate hoje = LocalDate.now();
+		LocalDate hoje = LocalDate.now(relogio);
 		return lista.stream().collect(Collectors.toMap(ContaCrediario::getVendaId,
 				c -> ResumosDoCrediario.resumo(c, pago, hoje)));
 	}
@@ -101,7 +105,7 @@ public class CrediarioService {
 	public void importarCompraDoPapel(Long clienteId, Long importacaoId, LocalDate dataDaCompra, String descricao,
 			BigDecimal valorEmAberto, LocalDate vencimento) {
 		contas.save(ContaCrediario.doPapel(clienteId, importacaoId, dataDaCompra, descricao,
-				Dinheiro.normalizar(valorEmAberto), vencimento, usuarioAtual.obter().id()));
+				Dinheiro.normalizar(valorEmAberto), vencimento, usuarioAtual.obter().id(), LocalDateTime.now(relogio)));
 	}
 
 	/** Cancela a conta junto com a venda. Não é possível depois que alguma parcela recebeu pagamento. */
@@ -111,7 +115,7 @@ public class CrediarioService {
 				throw new RegraDeNegocioException(
 						"Esta venda no crediário já tem parcela paga e não pode ser cancelada. Faça uma devolução.");
 			}
-			conta.cancelar(usuarioAtual.obter().id());
+			conta.cancelar(usuarioAtual.obter().id(), LocalDateTime.now(relogio));
 		});
 	}
 
@@ -139,7 +143,7 @@ public class CrediarioService {
 		if (lista.isEmpty()) {
 			return Map.of();
 		}
-		LocalDate hoje = LocalDate.now();
+		LocalDate hoje = LocalDate.now(relogio);
 		Map<Long, List<Parcela>> porCliente = contas.findByClienteIdIn(lista.stream().map(Cliente::getId).toList()).stream()
 				.filter(c -> !c.estaCancelada())
 				.flatMap(c -> c.getParcelas().stream())
@@ -215,7 +219,7 @@ public class CrediarioService {
 
 		RecebimentoCrediario recebimento = recebimentos.save(new RecebimentoCrediario(clienteId, sessaoId, valor,
 				novo.forma(), dinheiroRecebido, troco, Texto.vazioComoNulo(novo.observacao()), abatimentos,
-				usuarioAtual.obter().id()));
+				usuarioAtual.obter().id(), LocalDateTime.now(relogio)));
 		Map<Long, Parcela> porId = abertas.stream().collect(Collectors.toMap(Parcela::getId, Function.identity()));
 		return ResumosDoCrediario.resumo(recebimento, porId, null, saldoDevedor.subtract(valor));
 	}
@@ -237,7 +241,7 @@ public class CrediarioService {
 	 */
 	public RecebimentoResumo estornar(RecebimentoCrediario recebimento, Long sessaoId, String motivo) {
 		EstornoRecebimento estorno = estornos.save(
-				new EstornoRecebimento(recebimento.getId(), sessaoId, motivo.strip(), usuarioAtual.obter().id()));
+				new EstornoRecebimento(recebimento.getId(), sessaoId, motivo.strip(), usuarioAtual.obter().id(), LocalDateTime.now(relogio)));
 		List<Parcela> todas = contas.findByClienteIdOrderByDataDaCompraAscCriadaEmAscIdAsc(recebimento.getClienteId()).stream()
 				.flatMap(c -> c.getParcelas().stream()).toList();
 		Map<Long, Parcela> porId = todas.stream().collect(Collectors.toMap(Parcela::getId, Function.identity()));
@@ -245,12 +249,13 @@ public class CrediarioService {
 	}
 
 	private ContaCrediario novaConta(Long clienteId, Long vendaId, BigDecimal valor, PrazosDoCrediario prazos) {
-		LocalDate hoje = LocalDate.now();
+		LocalDateTime agora = LocalDateTime.now(relogio);
+		LocalDate hoje = agora.toLocalDate();
 		Integer intervalo = prazos.intervaloDias();
 		LocalDate primeiro = prazos.primeiroVencimento() != null ? prazos.primeiroVencimento()
 				: ContaCrediario.primeiroVencimentoPadrao(hoje, intervalo);
 		Long idUsuaria = clienteId == null ? null : usuarioAtual.obter().id();
-		return new ContaCrediario(clienteId, vendaId, valor, prazos.parcelas(), primeiro, intervalo, hoje, idUsuaria);
+		return new ContaCrediario(clienteId, vendaId, valor, prazos.parcelas(), primeiro, intervalo, idUsuaria, agora);
 	}
 
 	private List<Parcela> parcelasDasContasAbertas(Long clienteId) {

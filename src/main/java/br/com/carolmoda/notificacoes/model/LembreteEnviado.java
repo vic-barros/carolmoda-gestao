@@ -33,9 +33,9 @@ public class LembreteEnviado {
 	@Column(name = "enviado_por", nullable = false, updatable = false)
 	private Long enviadoPor;
 
-	public LembreteEnviado(Long parcelaId, Long idUsuaria) {
+	public LembreteEnviado(Long parcelaId, Long idUsuaria, LocalDateTime agora) {
 		this.parcelaId = parcelaId;
-		this.enviadoEm = LocalDateTime.now();
+		this.enviadoEm = agora;
 		this.enviadoPor = idUsuaria;
 	}
 

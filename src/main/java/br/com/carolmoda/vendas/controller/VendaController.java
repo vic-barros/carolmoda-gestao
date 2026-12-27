@@ -1,5 +1,6 @@
 package br.com.carolmoda.vendas.controller;
 
+import java.time.Clock;
 import java.time.LocalDate;
 
 import jakarta.validation.Valid;
@@ -38,6 +39,8 @@ class VendaController {
 	private final CancelarVenda cancelarVenda;
 	private final DevolverVenda devolverVenda;
 
+	private final Clock relogio;
+
 	@PostMapping
 	@ResponseStatus(HttpStatus.CREATED)
 	VendaResumo registrar(@Valid @RequestBody NovaVenda nova) {
@@ -47,7 +50,7 @@ class VendaController {
 	/** Vendas de um dia ({@code ?data=2027-01-12}); sem a data, as de hoje. */
 	@GetMapping
 	VendasDoDia doDia(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate data) {
-		return vendas.doDia(data != null ? data : LocalDate.now());
+		return vendas.doDia(data != null ? data : LocalDate.now(relogio));
 	}
 
 	@GetMapping("/{id}")

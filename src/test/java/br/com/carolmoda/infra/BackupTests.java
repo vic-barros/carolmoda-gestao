@@ -195,6 +195,21 @@ class BackupTests extends TesteDeApi {
 	}
 
 	@Test
+	void backupDeixaDeEstarEmDiaDepoisDeDoisDias() throws Exception {
+		backup.fazer(MotivoDoBackup.MANUAL, idUsuaria);
+		mvc.perform(get("/api/backups").session(sessao)).andExpect(jsonPath("$.emDia").value(true));
+		assertThat(backup.precisaDeBackup()).isFalse();
+
+		relogio.avancarDias(1);
+		relogio.irPara(java.time.LocalDateTime.now(relogio).plusHours(1));
+		assertThat(backup.precisaDeBackup()).as("mais de 24 h: o próximo início do sistema faz outro").isTrue();
+		mvc.perform(get("/api/backups").session(sessao)).andExpect(jsonPath("$.emDia").value(true));
+
+		relogio.avancarDias(1);
+		mvc.perform(get("/api/backups").session(sessao)).andExpect(jsonPath("$.emDia").value(false));
+	}
+
+	@Test
 	void situacaoParaAsConfiguracoes() throws Exception {
 		assertThat(backup.precisaDeBackup()).isTrue();
 		backup.fazer(MotivoDoBackup.INICIALIZACAO, null);

@@ -5,6 +5,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -75,6 +76,8 @@ public class ExportacaoDoMovimento {
 	private final ConfiguracaoService configuracoes;
 	private final UsuarioAtual usuarioAtual;
 
+	private final Clock relogio;
+
 	/** Nome do arquivo: "movimento-2026-12-14" ou "movimento-2026-12-01-a-2026-12-14". */
 	public static String nomeDoArquivo(LocalDate de, LocalDate ate, String extensao) {
 		return "movimento-" + de + (de.equals(ate) ? "" : "-a-" + ate) + "." + extensao;
@@ -93,7 +96,7 @@ public class ExportacaoDoMovimento {
 
 		documento.add(new Paragraph(loja.nomeDaLoja() + " · Movimento do caixa", TITULO));
 		Paragraph sub = new Paragraph("%s · emitido em %s por %s".formatted(periodo(movimento),
-				LocalDateTime.now().format(EMISSAO), usuarioAtual.obter().nome()), SUBTITULO);
+				LocalDateTime.now(relogio).format(EMISSAO), usuarioAtual.obter().nome()), SUBTITULO);
 		sub.setSpacingAfter(10);
 		documento.add(sub);
 

@@ -59,7 +59,10 @@ Dentro de cada módulo, o código é separado por camada:
 ## Regras de código
 
 - **Dinheiro:** `BigDecimal` com escala 2 no Java e `NUMERIC(12,2)` no banco. Nunca `double`/`float`.
-- **Datas:** `LocalDate`/`LocalDateTime` no fuso `America/Sao_Paulo` (já configurado na aplicação).
+- **Datas:** `LocalDate`/`LocalDateTime` no fuso da loja (`Datas.FUSO_DA_LOJA`, `America/Sao_Paulo`). A hora vem
+  **só** do `Clock` injetado (`LocalDate.now(relogio)`); entidades recebem `LocalDateTime agora` de quem as chama.
+  O `RelogioUnicoTests` quebra com um `now()` solto. Nos testes, o `RelogioDeTeste` vai para outra data
+  (`relogio.irPara(...)`, `avancarDias(n)`) para testar vencimento, atraso e prazo sem mexer no banco.
 - **Movimentos de caixa e de crediário nunca são editados nem apagados**; correção é um novo lançamento.
 - **Migrações:** nunca alterar uma migração já aplicada; sempre criar a próxima `V{n}__descricao.sql`.
   Nomes de tabelas e colunas em português, `snake_case`, singular (`usuario`, `parcela`).

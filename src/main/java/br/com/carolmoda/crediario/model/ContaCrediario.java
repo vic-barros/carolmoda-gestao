@@ -112,7 +112,8 @@ public class ContaCrediario {
 	 * {@code intervaloDias} quando ele é informado.
 	 */
 	public ContaCrediario(Long clienteId, Long vendaId, BigDecimal valorTotal, int numeroParcelas,
-			LocalDate primeiroVencimento, Integer intervaloDias, LocalDate hoje, Long idUsuaria) {
+			LocalDate primeiroVencimento, Integer intervaloDias, Long idUsuaria, LocalDateTime agora) {
+		LocalDate hoje = agora.toLocalDate();
 		if (numeroParcelas < 1 || numeroParcelas > MAXIMO_PARCELAS) {
 			throw new RegraDeNegocioException("O crediário pode ser de 1 a %d parcelas.".formatted(MAXIMO_PARCELAS));
 		}
@@ -132,7 +133,7 @@ public class ContaCrediario {
 		this.primeiroVencimento = primeiroVencimento;
 		this.intervaloDias = intervaloDias;
 		this.situacao = Situacao.ABERTA;
-		this.criadaEm = LocalDateTime.now();
+		this.criadaEm = agora;
 		this.criadaPor = idUsuaria;
 		List<BigDecimal> valores = dividir(valorTotal, numeroParcelas);
 		for (int i = 0; i < numeroParcelas; i++) {
@@ -145,7 +146,7 @@ public class ContaCrediario {
 	 * venda, o vencimento pode já ter passado: a dívida antiga entra no sistema como vencida.
 	 */
 	public static ContaCrediario doPapel(Long clienteId, Long importacaoId, LocalDate dataDaCompra, String descricao,
-			BigDecimal valorEmAberto, LocalDate vencimento, Long idUsuaria) {
+			BigDecimal valorEmAberto, LocalDate vencimento, Long idUsuaria, LocalDateTime agora) {
 		if (valorEmAberto.signum() <= 0) {
 			throw new RegraDeNegocioException("O valor em aberto precisa ser maior que zero.");
 		}
@@ -162,7 +163,7 @@ public class ContaCrediario {
 		conta.numeroParcelas = 1;
 		conta.primeiroVencimento = vencimento;
 		conta.situacao = Situacao.ABERTA;
-		conta.criadaEm = LocalDateTime.now();
+		conta.criadaEm = agora;
 		conta.criadaPor = idUsuaria;
 		conta.parcelas.add(new Parcela(conta, 1, vencimento, valorEmAberto));
 		return conta;
@@ -204,9 +205,9 @@ public class ContaCrediario {
 	}
 
 	/** Cancela junto com a venda. Quem chama garante que nenhuma parcela foi paga. */
-	public void cancelar(Long idUsuaria) {
+	public void cancelar(Long idUsuaria, LocalDateTime agora) {
 		this.situacao = Situacao.CANCELADA;
-		this.canceladaEm = LocalDateTime.now();
+		this.canceladaEm = agora;
 		this.canceladaPor = idUsuaria;
 	}
 

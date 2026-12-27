@@ -1,6 +1,7 @@
 package br.com.carolmoda.crediario.service;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -70,6 +71,8 @@ public class ConsultaDoCrediario {
 	private final UsuarioService usuarios;
 	private final ConfiguracaoService configuracoes;
 
+	private final Clock relogio;
+
 	/** Pagamentos de crediário que valem (sem os estornados), por dia. */
 	public List<RecebidoNoDia> recebidoPorDia(LocalDate de, LocalDate ate) {
 		return recebimentos.recebidoPorDia(de.atStartOfDay(), ate.plusDays(1).atStartOfDay()).stream()
@@ -93,7 +96,7 @@ public class ConsultaDoCrediario {
 
 	/** Contas a receber hoje: total, vencido, a vencer e faixas de atraso (RF33). */
 	public ContasAReceber contasAReceber() {
-		LocalDate hoje = LocalDate.now();
+		LocalDate hoje = LocalDate.now(relogio);
 		List<ParcelaEmAberto> abertas = parcelasEmAberto(null, null, null, null);
 		Map<String, String> nomes = new LinkedHashMap<>();
 		nomes.put("A_VENCER", "A vencer");
@@ -179,7 +182,7 @@ public class ConsultaDoCrediario {
 	/** Extrato da cliente: contas, parcelas, pagamentos e saldo devedor (RF21). */
 	public ExtratoDaCliente extrato(Long clienteId) {
 		Cliente cliente = clientes.buscarEntidade(clienteId);
-		LocalDate hoje = LocalDate.now();
+		LocalDate hoje = LocalDate.now(relogio);
 		List<ContaCrediario> lista = contas.findByClienteIdOrderByDataDaCompraAscCriadaEmAscIdAsc(clienteId);
 		List<Parcela> todas = lista.stream().flatMap(c -> c.getParcelas().stream()).toList();
 		Map<Long, BigDecimal> pago = ResumosDoCrediario.pagoPorParcela(recebimentos, todas);
@@ -208,7 +211,7 @@ public class ConsultaDoCrediario {
 		RecebimentoCrediario r = recebimentos.findById(recebimentoId)
 				.orElseThrow(() -> new RecursoNaoEncontradoException("Recebimento não encontrado."));
 		Cliente cliente = clientes.buscarEntidade(r.getClienteId());
-		LocalDate hoje = LocalDate.now();
+		LocalDate hoje = LocalDate.now(relogio);
 		List<ContaCrediario> doCliente = contas.findByClienteIdOrderByDataDaCompraAscCriadaEmAscIdAsc(cliente.getId());
 		Map<Long, Parcela> porId = doCliente.stream().flatMap(c -> c.getParcelas().stream())
 				.collect(Collectors.toMap(Parcela::getId, Function.identity()));
@@ -263,7 +266,7 @@ public class ConsultaDoCrediario {
 	 */
 	public List<ParcelaEmAberto> parcelasEmAberto(LocalDate de, LocalDate ate, Long clienteId,
 			SituacaoDaParcela situacao) {
-		LocalDate hoje = LocalDate.now();
+		LocalDate hoje = LocalDate.now(relogio);
 		List<Parcela> doPeriodo = parcelas.doPeriodo(de != null ? de : INICIO_DOS_TEMPOS,
 				ate != null ? ate : FIM_DOS_TEMPOS, clienteId, ContaCrediario.Situacao.ABERTA);
 		Map<Long, BigDecimal> pago = ResumosDoCrediario.pagoPorParcela(recebimentos, doPeriodo);
