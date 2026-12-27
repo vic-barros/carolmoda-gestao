@@ -102,7 +102,7 @@ class TratadorDeErros {
 			OptimisticLockException.class })
 	@ResponseStatus(HttpStatus.CONFLICT)
 	ErroApi conflitoDeEdicao(Exception e) {
-		log.info("Edição recusada por conflito de versão: {}", e.getMessage());
+		log.info("Edição recusada: o cadastro mudou desde que a tela o carregou ({})", e.getClass().getSimpleName());
 		return ErroApi.de(ConflitoDeEdicaoException.MENSAGEM);
 	}
 
