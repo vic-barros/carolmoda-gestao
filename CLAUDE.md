@@ -83,7 +83,8 @@ Dentro de cada módulo, o código é separado por camada:
   outro módulo. Coleções sempre LAZY (os padrões EAGER do JPA não entram) e `open-in-view` desligado.
   Nada de consulta dentro de laço: quem monta uma lista busca o que falta em lote (`findBy...In(ids)`, mapas por id)
   e o service oferece a versão em lote (`situacoes(clientes)`, `contasDasVendas(ids)`). Telas de leitura usam
-  `@Transactional(readOnly = true)`. Toda coluna usada em filtro ou busca tem índice na migração.
+  `@Transactional(readOnly = true)`. Toda coluna usada em filtro ou busca tem índice na migração;
+  busca por trecho (`LIKE '%texto%'`) usa índice GIN do `pg_trgm` (`gin_trgm_ops`), como na `V16`.
   O `ConsultasPorTelaTests` quebra se o número de consultas de uma tela crescer com a quantidade de registros:
   tela nova com lista ganha um teste lá.
 - **Operações ao mesmo tempo** (duas abas, o celular e o computador):
