@@ -1,6 +1,8 @@
 package br.com.carolmoda.crediario.service;
 
 import java.util.List;
+import java.util.stream.Collectors;
+import java.util.Map;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,7 +36,7 @@ public class FamiliaService {
 
 	@Transactional(readOnly = true)
 	public List<FamiliaResumo> buscar(String termo) {
-		return familias.buscar(Texto.paraBusca(termo)).stream().map(this::resumo).toList();
+		return resumos(familias.buscar(Texto.paraBusca(termo)));
 	}
 
 	@Transactional(readOnly = true)
@@ -87,11 +89,24 @@ public class FamiliaService {
 	}
 
 	private FamiliaResumo resumo(Familia familia) {
-		List<MembroDaFamilia> membros = clientes.findByFamiliaIdOrderByNomeBusca(familia.getId()).stream()
-				.map(crediario::situacaoNaFamilia).toList();
-		return new FamiliaResumo(familia.getId(), familia.getNome(), familia.getCriadaEm(),
-				Dinheiro.somar(membros.stream().map(MembroDaFamilia::saldoDevedor).toList()),
-				Dinheiro.somar(membros.stream().map(MembroDaFamilia::totalVencido).toList()), membros);
+		return resumos(List.of(familia)).getFirst();
+	}
+
+	/** Fichas com os membros e o que cada um deve: três consultas para a lista toda, não três por família. */
+	private List<FamiliaResumo> resumos(List<Familia> lista) {
+		if (lista.isEmpty()) {
+			return List.of();
+		}
+		List<Cliente> todas = clientes.findByFamiliaIdInOrderByNomeBusca(lista.stream().map(Familia::getId).toList());
+		Map<Long, MembroDaFamilia> situacoes = crediario.situacoes(todas);
+		Map<Long, List<MembroDaFamilia>> porFamilia = todas.stream().collect(Collectors.groupingBy(Cliente::getFamiliaId,
+				Collectors.mapping(c -> situacoes.get(c.getId()), Collectors.toList())));
+		return lista.stream().map(familia -> {
+			List<MembroDaFamilia> membros = porFamilia.getOrDefault(familia.getId(), List.of());
+			return new FamiliaResumo(familia.getId(), familia.getNome(), familia.getCriadaEm(),
+					Dinheiro.somar(membros.stream().map(MembroDaFamilia::saldoDevedor).toList()),
+					Dinheiro.somar(membros.stream().map(MembroDaFamilia::totalVencido).toList()), membros);
+		}).toList();
 	}
 
 	private Familia buscarFamilia(Long id) {

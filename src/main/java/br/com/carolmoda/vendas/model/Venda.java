@@ -13,12 +13,13 @@ import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
-import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Table;
+
+import org.hibernate.annotations.SQLOrder;
 
 import br.com.carolmoda.caixa.dto.FormaDePagamento;
 import br.com.carolmoda.shared.exception.RegraDeNegocioException;
@@ -57,7 +58,10 @@ public class Venda {
 	@Column(name = "cliente_id", updatable = false)
 	private Long clienteId;
 
-	@ElementCollection(fetch = FetchType.EAGER)
+	/** LAZY: carregada em lote ({@code default_batch_fetch_size}) quando a lista de vendas precisa dela. */
+	@ElementCollection
+	// na ordem em que foram lançados (o id da tabela é sequencial); sem isso o banco pode devolver em qualquer ordem
+	@SQLOrder("id")
 	@CollectionTable(name = "pagamento_venda", joinColumns = @JoinColumn(name = "venda_id"))
 	private List<Pagamento> pagamentos = new ArrayList<>();
 
