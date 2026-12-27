@@ -19,5 +19,7 @@ public record NovaConfiguracaoDaLoja(
 		@NotBlank(message = "Informe o texto do lembrete.") @Size(max = 500, message = "Use no máximo 500 caracteres.") String textoLembreteVencida,
 		@Size(max = 300, message = "Use no máximo 300 caracteres.") String rodapeDoComprovante,
 		// opcional: sem ele, mantém o prazo atual
-		@Min(value = 0, message = "Use de 0 a 90 dias.") @Max(value = 90, message = "Use de 0 a 90 dias.") Integer prazoTrocaDias) {
+		@Min(value = 0, message = "Use de 0 a 90 dias.") @Max(value = 90, message = "Use de 0 a 90 dias.") Integer prazoTrocaDias,
+		// a versão que a tela carregou; sem ela, não confere
+		Long versao) {
 }

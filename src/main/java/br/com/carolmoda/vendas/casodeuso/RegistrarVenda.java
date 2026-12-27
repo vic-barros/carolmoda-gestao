@@ -36,6 +36,7 @@ public class RegistrarVenda {
 
 	@Transactional
 	public VendaResumo executar(NovaVenda nova) {
+		// primeira coisa: trava o caixa, para o crédito e a cliente serem conferidos sem outra operação no meio
 		Long sessaoId = caixa.exigirSessaoAberta();
 		List<Pagamento> pagamentos = vendas.pagamentos(nova);
 		if (nova.clienteId() != null) {

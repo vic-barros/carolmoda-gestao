@@ -43,6 +43,7 @@ export function FormularioDeCliente({ cliente, nomeInicial, aoSalvar, aoCancelar
       cpf: digitosCpf || undefined,
       endereco: endereco.trim() || undefined,
       observacoes: observacoes.trim() || undefined,
+      versao: cliente?.versao,
     };
     setEnviando(true);
     try {

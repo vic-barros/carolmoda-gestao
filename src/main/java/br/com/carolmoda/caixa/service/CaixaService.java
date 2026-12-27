@@ -75,6 +75,16 @@ public class CaixaService {
 		return sessaoAbertaTravada().getId();
 	}
 
+	/**
+	 * Trava a sessão aberta até o fim da transação de quem chamou, sem exigir que haja uma. É a primeira coisa que um
+	 * caso de uso que mexe com dinheiro faz: assim duas operações (duas abas, o celular e o computador) nunca conferem
+	 * saldo, crédito ou gaveta ao mesmo tempo; a segunda espera a primeira terminar e confere já com o resultado dela.
+	 * Ordem das travas, para nunca haver impasse: sessão do caixa, depois a venda.
+	 */
+	public void travarSessaoAberta() {
+		sessoes.travarPorSituacao(SessaoCaixa.Situacao.ABERTA);
+	}
+
 	/** Indica se a sessão ainda está aberta (ex.: uma venda só pode ser cancelada no caixa em que entrou). */
 	@Transactional(readOnly = true)
 	public boolean estaAberta(Long sessaoId) {

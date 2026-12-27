@@ -3,7 +3,11 @@ package br.com.carolmoda.shared.exception;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+import jakarta.persistence.OptimisticLockException;
+
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
@@ -13,11 +17,11 @@ import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
-import org.springframework.web.multipart.MaxUploadSizeExceededException;
-import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import br.com.carolmoda.shared.dto.ErroApi;
@@ -87,6 +91,30 @@ class TratadorDeErros {
 	@ResponseStatus(HttpStatus.NOT_FOUND)
 	ErroApi enderecoInexistente(NoResourceFoundException e) {
 		return ErroApi.de("Endereço não encontrado.");
+	}
+
+	/**
+	 * Duas pessoas gravaram o mesmo cadastro a partir da mesma versão: a primeira vale, a segunda é avisada
+	 * ({@link ConflitoDeEdicaoException} quando a tela mandou uma versão velha; lock otimista do JPA quando as duas
+	 * gravações se cruzaram no banco).
+	 */
+	@ExceptionHandler({ ConflitoDeEdicaoException.class, OptimisticLockingFailureException.class,
+			OptimisticLockException.class })
+	@ResponseStatus(HttpStatus.CONFLICT)
+	ErroApi conflitoDeEdicao(Exception e) {
+		log.info("Edição recusada por conflito de versão: {}", e.getMessage());
+		return ErroApi.de(ConflitoDeEdicaoException.MENSAGEM);
+	}
+
+	/**
+	 * O banco desistiu de esperar por outra operação (trava ou impasse entre duas transações). Nada foi gravado;
+	 * basta tentar de novo.
+	 */
+	@ExceptionHandler(PessimisticLockingFailureException.class)
+	@ResponseStatus(HttpStatus.CONFLICT)
+	ErroApi operacaoSimultanea(PessimisticLockingFailureException e) {
+		log.warn("Operação recusada por trava no banco: {}", e.getMostSpecificCause().getMessage());
+		return ErroApi.de("Outra operação estava sendo gravada ao mesmo tempo e nada foi salvo. Tente de novo.");
 	}
 
 	/**

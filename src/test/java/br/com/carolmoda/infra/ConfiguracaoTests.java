@@ -5,6 +5,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
 
 import br.com.carolmoda.TesteDeApi;
+import br.com.carolmoda.shared.exception.ConflitoDeEdicaoException;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -23,6 +24,11 @@ class ConfiguracaoTests extends TesteDeApi {
 	ResultActions salvar(String json) throws Exception {
 		return mvc.perform(put("/api/configuracoes").session(sessao).with(csrf())
 				.contentType(MediaType.APPLICATION_JSON).content(json));
+	}
+
+	/** Acrescenta a versão no fim do JSON (os textos de lembrete também têm chaves, como {nome}). */
+	static String comVersao(String json, long versao) {
+		return json.substring(0, json.lastIndexOf('}')) + ", \"versao\": " + versao + "}";
 	}
 
 	@Test
@@ -46,6 +52,15 @@ class ConfiguracaoTests extends TesteDeApi {
 				.andExpect(jsonPath("$.atualizadaPor").value(idUsuaria));
 		mvc.perform(get("/api/configuracoes").session(sessao))
 				.andExpect(jsonPath("$.rodapeDoComprovante").value("Trocas em até 7 dias"));
+	}
+
+	@Test
+	void duasTelasDeConfiguracaoNaoApagamUmaAOutra() throws Exception {
+		salvar(comVersao(COMPLETA, 0)).andExpect(status().isOk()).andExpect(jsonPath("$.versao").value(1));
+		salvar(comVersao(COMPLETA.replace("By Carol", "Outra"), 0))
+				.andExpect(status().isConflict())
+				.andExpect(jsonPath("$.mensagem").value(ConflitoDeEdicaoException.MENSAGEM));
+		mvc.perform(get("/api/configuracoes").session(sessao)).andExpect(jsonPath("$.nomeDaLoja").value("By Carol"));
 	}
 
 	@Test

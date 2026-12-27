@@ -35,7 +35,8 @@ public class DevolverVenda {
 
 	@Transactional
 	public DevolucaoResumo executar(Long vendaId, NovaDevolucao nova) {
-		Venda venda = vendas.buscar(vendaId);
+		caixa.travarSessaoAberta();
+		Venda venda = vendas.travar(vendaId);
 		BigDecimal valor = vendas.conferirDevolucao(venda, nova.valor(), configuracoes.prazoTrocaDias());
 
 		if (nova.destino() == DestinoDaDevolucao.DINHEIRO) {

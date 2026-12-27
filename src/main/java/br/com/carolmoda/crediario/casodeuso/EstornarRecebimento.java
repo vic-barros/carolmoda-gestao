@@ -28,6 +28,7 @@ public class EstornarRecebimento {
 
 	@Transactional
 	public RecebimentoResumo executar(Long recebimentoId, String motivo) {
+		caixa.travarSessaoAberta();
 		RecebimentoCrediario recebimento = crediario.recebimentoParaEstornar(recebimentoId);
 		Long sessaoId = caixa.exigirSessaoAberta();
 		if (recebimento.getForma() == FormaDePagamento.DINHEIRO) {

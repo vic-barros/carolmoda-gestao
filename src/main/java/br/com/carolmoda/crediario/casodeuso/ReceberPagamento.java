@@ -28,6 +28,7 @@ public class ReceberPagamento {
 
 	@Transactional
 	public RecebimentoResumo executar(Long clienteId, NovoRecebimento novo) {
+		caixa.travarSessaoAberta();
 		clientes.buscarEntidade(clienteId);
 		boolean comCredito = novo.forma() == FormaDePagamento.CREDITO_DA_CLIENTE;
 		if (comCredito) {

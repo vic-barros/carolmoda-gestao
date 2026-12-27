@@ -9,6 +9,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -27,6 +28,10 @@ public class Usuario {
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
+
+	/** Lock otimista: muda a cada gravação; quem salva a partir de uma versão velha recebe 409. */
+	@Version
+	private long versao;
 
 	@Column(nullable = false, length = 100)
 	private String nome;

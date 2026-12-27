@@ -9,6 +9,7 @@ import br.com.carolmoda.infra.dto.NovaConfiguracaoDaLoja;
 import br.com.carolmoda.infra.model.ConfiguracaoLoja;
 import br.com.carolmoda.infra.repository.ConfiguracaoLojaRepository;
 import br.com.carolmoda.seguranca.service.UsuarioAtual;
+import br.com.carolmoda.shared.exception.ConflitoDeEdicaoException;
 import br.com.carolmoda.shared.exception.RegraDeNegocioException;
 import br.com.carolmoda.shared.util.Texto;
 import lombok.RequiredArgsConstructor;
@@ -53,12 +54,14 @@ public class ConfiguracaoService {
 			throw new RegraDeNegocioException("Informe o telefone com DDD, por exemplo (79) 99812-4410.");
 		}
 		ConfiguracaoLoja configuracao = carregar();
+		ConflitoDeEdicaoException.conferir(nova.versao(), configuracao.getVersao());
 		configuracao.atualizar(new ConfiguracaoLoja.Dados(nova.nomeDaLoja().strip(), Texto.vazioComoNulo(nova.razaoSocial()),
 				cnpj, Texto.vazioComoNulo(nova.endereco()), telefone, Texto.vazioComoNulo(nova.chavePix()),
 				nova.diasDeAntecedencia(), nova.textoLembreteAVencer().strip(), nova.textoLembreteVencida().strip(),
 				Texto.vazioComoNulo(nova.rodapeDoComprovante()),
 				nova.prazoTrocaDias() != null ? nova.prazoTrocaDias() : configuracao.getPrazoTrocaDias()),
 				usuarioAtual.obter().id());
+		configuracoes.flush();
 		return resumo(configuracao);
 	}
 
@@ -70,7 +73,7 @@ public class ConfiguracaoService {
 	private static ConfiguracaoDaLoja resumo(ConfiguracaoLoja c) {
 		return new ConfiguracaoDaLoja(c.getNomeDaLoja(), c.getRazaoSocial(), c.getCnpj(), c.getEndereco(), c.getTelefone(),
 				c.getChavePix(), c.getDiasDeAntecedencia(), c.getTextoLembreteAVencer(), c.getTextoLembreteVencida(),
-				c.getRodapeDoComprovante(), c.getPrazoTrocaDias(), c.getAtualizadaEm(), c.getAtualizadaPor());
+				c.getRodapeDoComprovante(), c.getPrazoTrocaDias(), c.getAtualizadaEm(), c.getAtualizadaPor(), c.getVersao());
 	}
 
 }

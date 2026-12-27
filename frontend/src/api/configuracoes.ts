@@ -16,6 +16,8 @@ export interface ConfiguracaoDaLoja {
   prazoTrocaDias: number;
   atualizadaEm: string | null;
   atualizadaPor: number | null;
+  /** Versão das configurações; volta ao salvar, para não apagar o que outra pessoa salvou nesse meio-tempo. */
+  versao: number;
 }
 
 export type NovaConfiguracaoDaLoja = Omit<ConfiguracaoDaLoja, 'atualizadaEm' | 'atualizadaPor'>;

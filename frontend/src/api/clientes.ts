@@ -11,6 +11,8 @@ export interface ClienteResumo {
   ativo: boolean;
   criadoEm: string;
   familiaId: number | null;
+  /** Versão do cadastro; a edição manda de volta ao salvar (se outra pessoa salvou antes, o sistema avisa). */
+  versao: number;
 }
 
 export interface Pagina<T> {
@@ -46,6 +48,8 @@ export interface FormularioDaCliente {
   cpf?: string;
   endereco?: string;
   observacoes?: string;
+  /** Só na edição: a versão que a tela carregou. */
+  versao?: number;
 }
 
 export function listarClientes(busca: string, incluirInativas: boolean, pagina: number, tamanho = 20): Promise<ListaDeClientes> {
