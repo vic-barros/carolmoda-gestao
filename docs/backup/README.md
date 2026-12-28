@@ -55,38 +55,50 @@ Para usar um HD externo, ligue-o, veja a letra que o Windows deu (ex.: `E:`) e p
 
 ## Restaurar um backup
 
-O arquivo `.dump` é restaurado com o `pg_restore`, que vem com o PostgreSQL. Abra o PowerShell:
+O arquivo `.dump` é restaurado com o `pg_restore`, que vem com o PostgreSQL. O usuário `carolmoda` **não pode criar
+bancos** (ver `docs/instalacao/1-criar-banco.sql`): quem cria o banco é o `postgres`, já com o `carolmoda` como dono,
+e quem restaura é o `carolmoda`. Restaurar como `postgres` deixaria as tabelas com outro dono, e o sistema não
+conseguiria usá-las. Cada comando pede a senha do usuário que vem depois de `-U`.
 
 ```powershell
-$env:PGPASSWORD = "senha-do-usuario-carolmoda"
 $pg = "C:\Program Files\PostgreSQL\18\bin"
-$arquivo = "C:\CarolModa\backups\carolmoda-2026-12-12_180200.dump"
+$arquivo = (Get-ChildItem C:\CarolModa\backups\*.dump | Sort-Object Name | Select-Object -Last 1).FullName
 ```
 
 ### Teste de restauração (não mexe no banco da loja)
 
-Restaura num banco separado só para conferir:
+Restaura num banco separado só para conferir. Pode ser feito com o sistema ligado:
 
 ```powershell
-& "$pg\createdb.exe" -U carolmoda carolmoda_teste_restauracao
-& "$pg\pg_restore.exe" --no-owner -U carolmoda -d carolmoda_teste_restauracao $arquivo
-& "$pg\psql.exe" -U carolmoda -d carolmoda_teste_restauracao -c "select count(*) from cliente;"
-& "$pg\dropdb.exe" -U carolmoda carolmoda_teste_restauracao
+& "$pg\createdb.exe" -h localhost -U postgres -O carolmoda carolmoda_teste_restauracao
+& "$pg\pg_restore.exe" --no-owner --exit-on-error -h localhost -U carolmoda -d carolmoda_teste_restauracao $arquivo
+& "$pg\psql.exe" -h localhost -U carolmoda -d carolmoda_teste_restauracao -c "select count(*) from cliente;"
+& "$pg\dropdb.exe" -h localhost -U postgres carolmoda_teste_restauracao
 ```
 
 Se o número de clientes bater com o do sistema, o backup está bom.
 
 ### Restauração de verdade (depois de perder o banco)
 
-1. **Pare o sistema** (serviço "Carol Moda" no Windows) para ninguém usar durante a restauração.
-2. Recrie o banco vazio e restaure:
+O banco atual não é apagado: o `3-preparar-restauracao.sql` o renomeia para `carolmoda_antes_da_restauracao` e cria
+um banco novo e vazio no lugar, igual ao do `1-criar-banco.sql`.
+
+1. **Pare o sistema** (`.\carolmoda-servico.exe stop`, no PowerShell como administrador em `C:\CarolModa`) e feche o
+   pgAdmin.
+2. Prepare o banco novo e restaure:
 
    ```powershell
-   & "$pg\dropdb.exe" -U carolmoda --if-exists carolmoda
-   & "$pg\createdb.exe" -U carolmoda carolmoda
-   & "$pg\pg_restore.exe" --no-owner -U carolmoda -d carolmoda $arquivo
+   & "$pg\psql.exe" -U postgres -f docs\instalacao\3-preparar-restauracao.sql
+   & "$pg\pg_restore.exe" --no-owner --exit-on-error -h localhost -U carolmoda -d carolmoda $arquivo
    ```
 
-3. Inicie o sistema de novo e confira o caixa e o crediário.
+3. Inicie o sistema (`.\carolmoda-servico.exe start`) e confira o caixa e o crediário.
+4. Dias depois, com tudo certo, apague a cópia: `& "$pg\dropdb.exe" -h localhost -U postgres carolmoda_antes_da_restauracao`.
+
+**Se der errado**, com o sistema parado, volte ao banco de antes:
+
+```powershell
+& "$pg\psql.exe" -U postgres -c "DROP DATABASE carolmoda;" -c "ALTER DATABASE carolmoda_antes_da_restauracao RENAME TO carolmoda;" -c "GRANT CONNECT, TEMPORARY ON DATABASE carolmoda TO carolmoda;"
+```
 
 > O que aconteceu **depois** do backup restaurado se perde. Por isso o backup roda em todo fechamento de caixa.

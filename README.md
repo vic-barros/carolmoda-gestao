@@ -270,7 +270,7 @@ inteiro abre em `http://localhost:8080`, sem precisar do Node na loja. Para gera
 - [`docs/instalacao`](docs/instalacao/README.md): banco com usuário próprio (sem poderes de administrador), ajustes do PostgreSQL para 8 GB, serviço do Windows e verificação mensal
 - [`docs/backup`](docs/backup/README.md): as três cópias do backup e como restaurar
 
-O passo a passo completo está no *Guia de instalação e manutenção* (PDF).
+O passo a passo completo está no guia *Instalação do Sistema Carol Moda na loja* (Claude Docs).
 
 ## Telas (frontend)
 
